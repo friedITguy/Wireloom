@@ -74,6 +74,14 @@ Each lead works on its own branch; I merge into `wireloom`. `main` stays a clean
 
 **Phase 0: Setup.** Attach and clone the fork, create `wireloom` branch, add the verify script, confirm how the Xcode project tracks files (synchronised folders, or edit the project file with the `xcodeproj` gem). *Gate 0: baseline upstream build passes on your Mac.*
 
+Phase 0 findings (2026-12-03, upstream `211162614`):
+
+- Remotes: `origin` is the fork (`friedITguy/Wireloom`), `upstream` is `Ranchero-Software/NetNewsWire`.
+- The project uses synchronised folders (`Mac`, `iOS`, `Shared`, `Modules`, `Tests`, `Widget`, `xcconfig`, `Technotes`). A new source file under one of them needs no project edit, unless its target membership differs from the folder default: `Shared` has per-target exception sets, so check them when a new `Shared/` file must stay out of an extension or the widget.
+- Packages under `Modules/` are discovered from the synchronised folder, but linking a product into a target is explicit. Each new package (`StoryKit`, `StoriesDatabase`, `StorySummarizer`) needs, per app target, an `XCSwiftPackageProductDependency`, a "in Frameworks" and a "in Embed Frameworks" `PBXBuildFile`, and entries in the target's `packageProductDependencies` and both build phases. `ArticlesDatabase` is the model to copy. This is a hand edit of `project.pbxproj`, done once per package.
+- Package tests run only if listed in `NetNewsWire-CI.xctestplan` (`container:Modules/<Package>`). New package test targets must be added there. The iOS plan runs only `NetNewsWire-iOSTests`.
+- `buildscripts/wireloom-verify.sh` matches `.github/workflows/ci.yml` (schemes, test plans, xcconfigs, flags). CI pins Xcode 26.6.
+
 **Phase 1: Rebrand** (Platform lead + Fable + Haiku). Runs in parallel with Phase 2.
 - Identifiers in `xcconfig/` (`ORGANIZATION_IDENTIFIER`, bundle IDs, app groups), both entitlements files, and the hardcoded ones: iCloud container in `CloudKitAccountDelegate.swift`, widget kinds in `Shared/Widget/WidgetDataEncoder.swift`, BGTask ID in the iOS Info.plist, theme ID in `ArticleTheme.swift`.
 - URL scheme `wireloom`, user agent, `Shared/HelpURL.swift`, display names and strings.
