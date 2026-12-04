@@ -80,6 +80,7 @@ Phase 0 findings (2026-12-03, upstream `211162614`):
 - The project uses synchronised folders (`Mac`, `iOS`, `Shared`, `Modules`, `Tests`, `Widget`, `xcconfig`, `Technotes`). A new source file under one of them needs no project edit, unless its target membership differs from the folder default: `Shared` has per-target exception sets, so check them when a new `Shared/` file must stay out of an extension or the widget.
 - Packages under `Modules/` are discovered from the synchronised folder, but linking a product into a target is explicit. Each new package (`StoryKit`, `StoriesDatabase`, `StorySummarizer`) needs, per app target, an `XCSwiftPackageProductDependency`, a "in Frameworks" and a "in Embed Frameworks" `PBXBuildFile`, and entries in the target's `packageProductDependencies` and both build phases. `ArticlesDatabase` is the model to copy. This is a hand edit of `project.pbxproj`, done once per package.
 - Package tests run only if listed in `NetNewsWire-CI.xctestplan` (`container:Modules/<Package>`). New package test targets must be added there. The iOS plan runs only `NetNewsWire-iOSTests`.
+- **Gate 0 passed 2026-12-04** at `cc9f1e02d`: lint, macOS tests and iOS simulator tests, on an Intel Mac with macOS 15.8.3, Xcode 26.2 and SwiftLint 0.65.1 (portable binary; Homebrew no longer ships Intel builds).
 - `buildscripts/wireloom-verify.sh` matches `.github/workflows/ci.yml` (schemes, test plans, xcconfigs, flags). CI pins Xcode 26.6.
 
 **Phase 1: Rebrand** (Platform lead + Fable + Haiku). Runs in parallel with Phase 2.
