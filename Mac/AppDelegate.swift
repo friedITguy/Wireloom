@@ -23,7 +23,7 @@ import Sparkle
 import Images
 import HTMLMetadata
 
-let appName = "NetNewsWire"
+let appName = "Wireloom"
 
 @MainActor var appDelegate: AppDelegate!
 
