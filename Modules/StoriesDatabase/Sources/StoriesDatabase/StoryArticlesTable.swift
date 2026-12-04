@@ -52,10 +52,10 @@ struct StoryArticlesTable: DatabaseTable {
 
 		var membersByStoryID = [String: [StoryMember]]()
 		while resultSet.next() {
-			guard let storyID = resultSet.swiftString(forColumn: DatabaseKey.storyID), let member = member(from: resultSet) else {
+			guard let storyID = resultSet.swiftString(forColumn: DatabaseKey.storyID), let storyMember = member(from: resultSet) else {
 				continue
 			}
-			membersByStoryID[storyID, default: []].append(member)
+			membersByStoryID[storyID, default: []].append(storyMember)
 		}
 
 		var stories = [Story]()

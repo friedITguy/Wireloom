@@ -75,10 +75,10 @@ private final class SentenceEmbeddingModels: @unchecked Sendable {
 			return nil
 		}
 		return lock.withLock {
-			guard let model = model(for: languageCode) else {
+			guard let embedding = model(for: languageCode) else {
 				return nil
 			}
-			return model.vector(for: text)
+			return embedding.vector(for: text)
 		}
 	}
 

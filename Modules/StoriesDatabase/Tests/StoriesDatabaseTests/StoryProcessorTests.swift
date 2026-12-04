@@ -95,7 +95,7 @@ import StoriesDatabase
 		#expect(counts.featuresCount == 0)
 	}
 
-	@Test func pruningArchivesClosedStoriesThenDeletesExpiredOnes() async throws {
+	@Test func pruningArchivesThenDeletesExpiredStories() async throws {
 		let processor = StoryProcessor(database: database)
 		let first = makeMember("a1", feedID: "feed-1", title: rateHeadlineA, date: hoursBefore(3))
 		let second = makeMember("a2", feedID: "feed-2", title: rateHeadlineB, date: hoursBefore(2))

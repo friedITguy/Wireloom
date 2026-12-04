@@ -246,12 +246,12 @@ private extension StoryCoordinator {
 	// MARK: Clustering
 
 	func enqueue(_ articles: Set<Article>, account: Account) {
-		guard let windowStart = windowStart(), !articles.isEmpty else {
+		guard let earliestDate = windowStart(), !articles.isEmpty else {
 			return
 		}
-		for article in articles where article.logicalDatePublished >= windowStart {
-			if let input = input(for: article, account: account) {
-				pendingInputs[ArticleKey(accountID: article.accountID, articleID: article.articleID)] = input
+		for article in articles where article.logicalDatePublished >= earliestDate {
+			if let articleInput = input(for: article, account: account) {
+				pendingInputs[ArticleKey(accountID: article.accountID, articleID: article.articleID)] = articleInput
 			}
 		}
 		scheduleFlush()
