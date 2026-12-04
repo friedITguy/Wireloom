@@ -34,7 +34,6 @@ struct AboutView: View {
 						.foregroundStyle(.secondary)
 						.padding(.top, 16)
 					AboutCreditView(contributorType: "Contributing Developers", contributors: [.mauriceParker, .stuartBreckenridge])
-					AboutCreditView(contributorType: "App Icon", contributors: [.bradEllis])
 					AboutCreditView(contributorType: "Miniflux Syncing", contributors: [.daveMarquard])
 					AboutCreditView(contributorType: "Feedly Syncing", contributors: [.kielGillard])
 					AboutCreditView(contributorType: "NewsBlur Syncing", contributors: [.anhDo])

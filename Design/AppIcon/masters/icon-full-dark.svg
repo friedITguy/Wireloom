@@ -16,10 +16,10 @@
 	</defs>
 	<rect width="256" height="256" fill="url(#bg)"/>
 	<g transform="rotate(-6 128 128)">
-		<path d="M46 152C22 152 18 176 16 200C14 224 10 240 2 256" fill="none" stroke="#A39F94" stroke-width="10" stroke-linecap="round"/>
+		<path d="M46 152C42 152 38.5 152.8 36 155C26 164 22 184 20 204C18 224 12 242 2 256" fill="none" stroke="#A39F94" stroke-width="10" stroke-linecap="round"/>
 		<rect x="68" y="50" width="136" height="180" rx="10" fill="#000000" opacity="0.6" filter="url(#blur)"/>
 		<rect x="62" y="38" width="136" height="180" rx="10" fill="#A39F94" transform="rotate(5 128 128)"/>
-		<path d="M46 152C34 152 27 158 22.75 167" fill="none" stroke="#7D7A72" stroke-width="16" stroke-linecap="round"/>
+		<path d="M46 152C42 152 38.5 152.8 36 155" fill="none" stroke="#7D7A72" stroke-width="13" stroke-linecap="round"/>
 		<rect x="44" y="141" width="24" height="22" rx="5" fill="#C9C4B8"/>
 		<path d="M72 38H174L198 62V208A10 10 0 0 1 188 218H72A10 10 0 0 1 62 208V48A10 10 0 0 1 72 38Z" fill="url(#paper)"/>
 		<path d="M174 38V54A8 8 0 0 0 182 62H198Z" fill="#BDB6A6"/>
