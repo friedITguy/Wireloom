@@ -103,6 +103,13 @@
         "identifier" : "FeedFinderTests",
         "name" : "FeedFinderTests"
       }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:Modules\/StoryKit",
+        "identifier" : "StoryKitTests",
+        "name" : "StoryKitTests"
+      }
     }
   ],
   "version" : 1
