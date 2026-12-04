@@ -12,10 +12,10 @@
 	</defs>
 	<rect width="256" height="256" fill="url(#bg)"/>
 	<g transform="rotate(-6 128 128)">
-		<path d="M4 252C52 252 14 152 50 152" fill="none" stroke="#4A5462" stroke-width="10" stroke-linecap="round"/>
+		<path d="M46 152C22 152 18 176 16 200C14 224 10 240 2 256" fill="none" stroke="#4A5462" stroke-width="10" stroke-linecap="round"/>
 		<rect x="68" y="50" width="136" height="180" rx="10" fill="#3A3324" opacity="0.4" filter="url(#blur)"/>
 		<rect x="62" y="38" width="136" height="180" rx="10" fill="#C9C1AE" transform="rotate(5 128 128)"/>
-		<rect x="38" y="146" width="10" height="12" rx="3" fill="#2A3340"/>
+		<path d="M46 152C34 152 27 158 22.75 167" fill="none" stroke="#2A3340" stroke-width="16" stroke-linecap="round"/>
 		<rect x="44" y="141" width="24" height="22" rx="5" fill="#4A5462"/>
 		<path d="M72 38H174L198 62V208A10 10 0 0 1 188 218H72A10 10 0 0 1 62 208V48A10 10 0 0 1 72 38Z" fill="#FFFFFF"/>
 		<path d="M174 38V54A8 8 0 0 0 182 62H198Z" fill="#DDD5C3"/>
