@@ -23,7 +23,7 @@ import Sparkle
 import Images
 import HTMLMetadata
 
-let appName = "NetNewsWire"
+let appName = "Wireloom"
 
 @MainActor var appDelegate: AppDelegate!
 
@@ -176,14 +176,17 @@ let appName = "NetNewsWire"
 		}
 
 		// Initialize Sparkle...
-		let hostBundle = Bundle.main
-		let updateDriver = SPUStandardUserDriver(hostBundle: hostBundle, delegate: self)
-		softwareUpdater = SPUUpdater(hostBundle: hostBundle, applicationBundle: hostBundle, userDriver: updateDriver, delegate: self)
+		// Wireloom: no release channel yet, so SUFeedURL is empty and Sparkle never starts.
+		if let feedURL = Bundle.main.infoDictionary?["SUFeedURL"] as? String, !feedURL.isEmpty {
+			let hostBundle = Bundle.main
+			let updateDriver = SPUStandardUserDriver(hostBundle: hostBundle, delegate: self)
+			softwareUpdater = SPUUpdater(hostBundle: hostBundle, applicationBundle: hostBundle, userDriver: updateDriver, delegate: self)
 
-		do {
-			try softwareUpdater?.start()
-		} catch {
-			Self.logger.error("Failed to start software updater with error: \(error.localizedDescription)")
+			do {
+				try softwareUpdater?.start()
+			} catch {
+				Self.logger.error("Failed to start software updater with error: \(error.localizedDescription)")
+			}
 		}
 
 		let isFirstRun = AppDefaults.isFirstRun
@@ -481,6 +484,10 @@ let appName = "NetNewsWire"
 
 		if item.action == #selector(showAddFeedWindow(_:)) || item.action == #selector(showAddFolderWindow(_:)) {
 			return !isDisplayingSheet && !AccountManager.shared.activeAccounts.isEmpty
+		}
+
+		if item.action == #selector(checkForUpdates(_:)) {
+			return softwareUpdater != nil
 		}
 
 		if item.action == #selector(showCloudKitStats(_:)) {

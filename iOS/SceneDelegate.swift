@@ -128,8 +128,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 				return
 			}
 
-			// Handle theme URLs: netnewswire://theme/add?url={url}
-			if let urlComponents = URLComponents(url: context.url, resolvingAgainstBaseURL: false), urlComponents.scheme?.lowercased() == "netnewswire", urlComponents.host == "theme" {
+			// Handle theme URLs: wireloom://theme/add?url={url}
+			if let urlComponents = URLComponents(url: context.url, resolvingAgainstBaseURL: false), urlComponents.scheme?.lowercased() == "wireloom", urlComponents.host == "theme" {
 				if let providedThemeURL = urlComponents.queryItems?.first(where: { $0.name == "url" })?.value, let themeURL = URL(string: providedThemeURL) {
 					ArticleThemeDownloader.shared.downloadTheme(from: themeURL)
 				}

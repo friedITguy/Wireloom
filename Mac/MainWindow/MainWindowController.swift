@@ -729,7 +729,7 @@ extension MainWindowController: TimelineContainerViewControllerDelegate {
 		if let articles = articles {
 			if articles.count == 1 {
 				activityManager.reading(feed: nil, article: articles.first)
-				if articles.first?.feed?.readerViewAlwaysEnabled == true {
+				if articles.first?.feed?.readerViewAlwaysEnabled == true && ArticleExtractor.isAvailable {
 					detailState = .loading
 					startArticleExtractorForCurrentLink()
 				} else {
@@ -1519,7 +1519,7 @@ private extension MainWindowController {
 	}
 
 	func validateToggleArticleExtractor(_ item: NSValidatedUserInterfaceItem) -> Bool {
-		guard !AppDefaults.isDeveloperBuild else {
+		guard !AppDefaults.isDeveloperBuild && ArticleExtractor.isAvailable else {
 			return false
 		}
 

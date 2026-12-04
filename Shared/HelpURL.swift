@@ -10,16 +10,19 @@ import Foundation
 
 enum HelpURL: String {
 
+	// Wireloom: help pages and the themes gallery are NetNewsWire’s, which still
+	// describe the features Wireloom shares with it. Supporting NetNewsWire is
+	// deliberately left pointing upstream. Everything else is Wireloom’s own.
 	case helpHome = "https://netnewswire.com/help/"
-	case website = "https://netnewswire.com/"
-	case releaseNotes = "https://github.com/Ranchero-Software/NetNewsWire/releases/"
+	case website = "https://github.com/friedITguy/Wireloom"
+	case releaseNotes = "https://github.com/friedITguy/Wireloom/releases/"
 	case howToSupportNetNewsWire = "https://github.com/Ranchero-Software/NetNewsWire/blob/main/Technotes/HowToSupportNetNewsWire.markdown"
-	case githubRepo = "https://github.com/Ranchero-Software/NetNewsWire"
-	case bugTracker = "https://github.com/Ranchero-Software/NetNewsWire/issues"
-	case discourse = "https://discourse.netnewswire.com/"
+	case githubRepo = "https://github.com/friedITguy/Wireloom"
+	case bugTracker = "https://github.com/friedITguy/Wireloom/issues"
+	case discourse = "https://github.com/friedITguy/Wireloom/discussions"
 	case themesGallery = "https://dave-atx.github.io/nnw-theme-marketplace/"
-	case technotes = "https://github.com/Ranchero-Software/NetNewsWire/tree/main/Technotes"
-	case privacyPolicy = "https://netnewswire.com/privacypolicy.html"
+	case technotes = "https://github.com/friedITguy/Wireloom/tree/wireloom/Technotes"
+	case privacyPolicy = "https://github.com/friedITguy/Wireloom/blob/wireloom/Technotes/privacypolicy.markdown"
 
 #if os(macOS)
 	@MainActor func open() {

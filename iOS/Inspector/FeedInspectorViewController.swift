@@ -48,6 +48,7 @@ final class FeedInspectorViewController: UITableViewController {
 		newArticleNotificationsEnabledSwitch.setOn(feed.newArticleNotificationsEnabled, animated: false)
 
 		readerViewAlwaysEnabledSwitch.setOn(feed.readerViewAlwaysEnabled, animated: false)
+		readerViewAlwaysEnabledSwitch.isEnabled = ArticleExtractor.isAvailable
 
 		homePageLabel.text = feed.homePageURL
 		feedURLLabel.text = feed.url

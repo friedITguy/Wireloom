@@ -54,6 +54,19 @@ nonisolated public enum AccountType: Int, Codable, Sendable {
 		return self == .cloudKit || self == .feedbin || self == .feedly || self == .inoreader
 	}
 
+	/// Wireloom: true when this build lacks the private API keys the service needs.
+	/// The keys come from buildscripts/updateSecrets.sh. Without them the service is hidden.
+	public var isMissingSecrets: Bool {
+		switch self {
+		case .feedly:
+			return SecretKey.feedlyClientID.isEmpty || SecretKey.feedlyClientSecret.isEmpty
+		case .inoreader:
+			return SecretKey.inoreaderAppID.isEmpty || SecretKey.inoreaderAppKey.isEmpty
+		default:
+			return false
+		}
+	}
+
 	public var displayName: String {
 		switch self {
 		case .onMyMac:

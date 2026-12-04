@@ -32,7 +32,16 @@ public enum ArticleExtractorState: Sendable {
     private let url: URL
 	private var dataTask: URLSessionDataTask?
 
+	/// Wireloom: the reader view needs the Mercury keys from buildscripts/updateSecrets.sh.
+	/// Without them it is unavailable, and no article links are sent to the parser.
+	static var isAvailable: Bool {
+		!SecretKey.mercuryClientID.isEmpty && !SecretKey.mercuryClientSecret.isEmpty
+	}
+
 	public init?(_ articleLink: String, delegate: ArticleExtractorDelegate) {
+		guard Self.isAvailable else {
+			return nil
+		}
 		self.articleLink = articleLink
 		self.delegate = delegate
 

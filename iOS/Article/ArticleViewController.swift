@@ -305,7 +305,7 @@ final class ArticleViewController: UIViewController {
 		starBarButtonItem.isEnabled = true
 
 		let permalinkPresent = article.preferredLink != nil
-		articleExtractorButton.isEnabled = permalinkPresent && !AppDefaults.isDeveloperBuild
+		articleExtractorButton.isEnabled = permalinkPresent && !AppDefaults.isDeveloperBuild && ArticleExtractor.isAvailable
 		actionBarButtonItem.isEnabled = permalinkPresent
 
 		if article.status.read {

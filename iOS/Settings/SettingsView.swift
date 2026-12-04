@@ -536,9 +536,9 @@ private enum SettingsSection {
 		case .cloudKitStats:
 			NSLocalizedString("iCloud Storage Stats", comment: "iCloud Storage Stats window title")
 		case .help:
-			NSLocalizedString("NetNewsWire Help", comment: "NetNewsWire Help")
+			NSLocalizedString("Wireloom Help", comment: "Wireloom Help")
 		case .forum:
-			NSLocalizedString("NetNewsWire Forum", comment: "NetNewsWire Forum")
+			NSLocalizedString("Wireloom Forum", comment: "Wireloom Forum")
 		case .themesGallery:
 			NSLocalizedString("Themes Gallery", comment: "Themes Gallery")
 		case .releaseNotes:
@@ -546,7 +546,7 @@ private enum SettingsSection {
 		case .bugTracker:
 			NSLocalizedString("Bug Tracker", comment: "Bug Tracker")
 		case .about:
-			NSLocalizedString("About NetNewsWire", comment: "About NetNewsWire")
+			NSLocalizedString("About Wireloom", comment: "About Wireloom")
 		}
 	}
 
