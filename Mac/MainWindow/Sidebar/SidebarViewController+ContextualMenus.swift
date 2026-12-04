@@ -270,7 +270,9 @@ private extension SidebarViewController {
 		let articleExtractorMenuItem = menuItem(articleExtractorText, #selector(toggleArticleExtractorFromContextMenu(_:)), feed)
 
 		articleExtractorMenuItem.state = feed.readerViewAlwaysEnabled ? .on : .off
-		menu.addItem(articleExtractorMenuItem)
+		if ArticleExtractor.isAvailable {
+			menu.addItem(articleExtractorMenuItem)
+		}
 
 		menu.addItem(NSMenuItem.separator())
 

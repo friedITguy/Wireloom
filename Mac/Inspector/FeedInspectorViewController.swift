@@ -144,7 +144,7 @@ private extension FeedInspectorViewController {
 		updateNewArticleNotificationsEnabled()
 		updateReaderViewAlwaysEnabled()
 		windowTitle = feed?.nameForDisplay ?? NSLocalizedString("Feed Inspector", comment: "Feed Inspector window title")
-		readerViewAlwaysEnabledCheckBox?.isEnabled = true
+		readerViewAlwaysEnabledCheckBox?.isEnabled = ArticleExtractor.isAvailable
 		view.needsLayout = true
 	}
 
