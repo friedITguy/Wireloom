@@ -92,7 +92,7 @@ Phase 0 findings (2026-12-03, upstream `211162614`):
 - Package tests run only if listed in `NetNewsWire-CI.xctestplan` (`container:Modules/<Package>`). New package test targets must be added there. The iOS plan runs only `NetNewsWire-iOSTests`.
 - **Gate 0 passed 2026-12-04** at `cc9f1e02d`: lint, macOS tests and iOS simulator tests, on an Intel Mac with macOS 15.8.3, Xcode 26.2 and SwiftLint 0.65.1 (portable binary; Homebrew no longer ships Intel builds).
 - **Gate 1 build check passed 2026-12-04** at `f08490fe2`: lint, macOS tests and iOS simulator tests, with the rebrand and the new app icon. Launching both apps from Xcode with a free personal team is still to be confirmed by the owner.
-- **StoryKit package tests passed 2026-12-04** on the owner's Mac (`swift test`, 79 tests in 9 suites). Fixture clustering measured precision 0.95 and recall 0.84 to 0.86. Not yet linted or run through the full verify script.
+- **StoryKit package tests passed 2026-12-04** on the owner's Mac (`swift test`, 79 tests in 9 suites). Fixture clustering measured precision 0.95 and recall 0.84 to 0.86. The full verify script (lint, macOS and iOS tests) passed with StoryKit merged, at `5c7e18fd2`. Phases 1 and 2 are complete; Phase 3 has not started.
 - `buildscripts/wireloom-verify.sh` matches `.github/workflows/ci.yml` (schemes, test plans, xcconfigs, flags). CI pins Xcode 26.6.
 
 **Phase 1: Rebrand** (Platform lead + Fable + Haiku). Runs in parallel with Phase 2.
