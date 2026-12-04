@@ -93,6 +93,7 @@ Phase 0 findings (2026-12-03, upstream `211162614`):
 - **Gate 0 passed 2026-12-04** at `cc9f1e02d`: lint, macOS tests and iOS simulator tests, on an Intel Mac with macOS 15.8.3, Xcode 26.2 and SwiftLint 0.65.1 (portable binary; Homebrew no longer ships Intel builds).
 - **Gate 1 build check passed 2026-12-04** at `f08490fe2`: lint, macOS tests and iOS simulator tests, with the rebrand and the new app icon. Launching both apps from Xcode with a free personal team is still to be confirmed by the owner.
 - **StoryKit package tests passed 2026-12-04** on the owner's Mac (`swift test`, 79 tests in 9 suites). Fixture clustering measured precision 0.95 and recall 0.84 to 0.86. The full verify script (lint, macOS and iOS tests) passed with StoryKit merged, at `5c7e18fd2`. Phases 1 and 2 are complete; Phase 3 has not started.
+- **Phase 3 build check passed 2026-12-04** at `94c96b9fa`: lint, macOS tests (including StoriesDatabase) and iOS tests. The owner reviewed and approved the starter lean table the same day. Gate 2 still needs the owner to confirm that stories form from real feeds (Debug > Show Story Counts on the Mac). The default text embedder is TF-IDF; the Apple sentence embedder is implemented but off until its thresholds are tuned.
 - `buildscripts/wireloom-verify.sh` matches `.github/workflows/ci.yml` (schemes, test plans, xcconfigs, flags). CI pins Xcode 26.6.
 
 **Phase 1: Rebrand** (Platform lead + Fable + Haiku). Runs in parallel with Phase 2.
