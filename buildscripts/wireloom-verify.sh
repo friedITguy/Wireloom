@@ -37,6 +37,7 @@ overall=0
 	echo "commit: $(git rev-parse --short HEAD)"
 	echo "dirty:  $(git status --porcelain | wc -l | tr -d ' ') changed files"
 	echo "xcode:  $(xcodebuild -version 2>/dev/null | tr '\n' ' ')"
+	echo "lint:   swiftlint $(swiftlint version 2>/dev/null || echo 'not installed') ($(command -v swiftlint || echo '-'))"
 	echo "stages: ${stages[*]}"
 } > "$report"
 
@@ -105,6 +106,12 @@ for stage in "${stages[@]}"; do
 		echo "Running SwiftLint ..."
 		if swiftlint lint --strict --quiet > "$out_dir/lint.log" 2>&1; then
 			echo "RESULT: PASS" >> "$report"
+		elif grep -q "is not a valid rule identifier" "$out_dir/lint.log"; then
+			# An old SwiftLint does not know rules named in .swiftlint.yml and
+			# prints its whole rule list; that is a tooling problem, not a lint result.
+			echo "RESULT: SKIPPED (swiftlint $(swiftlint version) is too old for .swiftlint.yml)" >> "$report"
+			grep "is not a valid rule identifier" "$out_dir/lint.log" | sort -u >> "$report"
+			overall=1
 		else
 			echo "RESULT: FAIL" >> "$report"
 			head -n 150 "$out_dir/lint.log" >> "$report"
