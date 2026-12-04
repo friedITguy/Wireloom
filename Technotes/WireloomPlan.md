@@ -6,9 +6,17 @@ Wireloom is a fork of NetNewsWire (MIT, Swift 6.2, macOS 15 / iOS 18, AppKit + U
 
 1. **Story clustering**: articles from different feeds about the same event are grouped into a story.
 2. **Source lean labels**: each feed carries a label on a 5-point Left to Right scale, set by the user, pre-filled from a small bundled starter table.
-3. **Blindspots**: stories covered mostly by one side of the user's labelled feeds.
+3. **Coverage Gaps**: stories covered mostly by one side of the user's labelled feeds.
 
 Decisions already made: name **Wireloom**; macOS and iOS together; clustering on-device, with optional LLM summaries using the user's own API key; 5-point scale now, storage shaped so custom axes can be added later without a migration; **you build and test locally in Xcode** (this session is Linux with no Swift toolchain, so nothing compiles here).
+
+Naming and design decisions (owner, 2026-12-04):
+
+- The one-sided coverage feature is called **Coverage Gaps** everywhere: product, code, comments and docs. Do not use the term a competing product uses for it; the owner understands it to be a trademark.
+- Logo: "The wired front page" (a tilted newspaper page with lean-coloured text lines and a cable plugged into it). Masters, export script and icon sets are in `Design/AppIcon/` on branch `design/app-icon`.
+- Lean colours: blue to orange. Left `#1F4E9E`, Lean Left `#7FA3DB`, Center `#A39F94`, Lean Right `#E9A66B`, Right `#B9560F`. Dark mode needs its own set.
+- Still open: coverage bar style, and the exact flag wording (proposed: "Coverage gap on the right").
+- The owner approves every logo, design and style before it goes into the project.
 
 Upstream's CONTRIBUTING.md rules out AI features, so none of this is proposed upstream. We keep `main` mergeable from upstream by putting new code in new packages and touching existing files as little as possible.
 
@@ -32,7 +40,7 @@ New local packages under `Modules/` (SPM picks up files automatically, which avo
 
 | Package | Depends on | Contents |
 |---|---|---|
-| `StoryKit` | Foundation only | `Story`, `StoryMember`, `LeanAxis` / `LeanPosition` (built-in axis `political-5`; labels stored as axis ID + position ID), `CoverageDistribution`, clustering engine, blindspot rules, `TextEmbedder` protocol with a pure-Swift TF-IDF implementation |
+| `StoryKit` | Foundation only | `Story`, `StoryMember`, `LeanAxis` / `LeanPosition` (built-in axis `political-5`; labels stored as axis ID + position ID), `CoverageDistribution`, clustering engine, coverage gap rules, `TextEmbedder` protocol with a pure-Swift TF-IDF implementation |
 | `StoriesDatabase` | RSDatabase, StoryKit | One app-wide `Stories.sqlite3` (stories span accounts): `stories`, `storyArticles`, `articleVectors`, `summaries`. Follows the `DatabaseTable` pattern in `Modules/ArticlesDatabase` |
 | `StorySummarizer` | RSWeb, StoryKit | Optional LLM summaries; key held in Keychain via the existing credentials code |
 
@@ -40,19 +48,19 @@ Changes to existing code:
 
 - **Lean label per feed**: add `leanAxisID`, `leanPositionID`, `leanSource` (`user` / `suggested`) to the `feedSettings` table using the existing ALTER-on-open pattern (`lastResponseCode` is the model). Files: `Modules/Account/Sources/Account/FeedSettingsDatabase.swift`, `FeedSettings.swift`, `Feed.swift` (`Feed.SettingKey`). Also written to and read from OPML as a custom attribute so labels survive export.
 - **Pipeline hook**: a new shared `StoryCoordinator` (`Shared/Stories/`) observes `.AccountDidDownloadArticles` (posted by `Account.sendNotificationAbout`, with `newArticles` / `updatedArticles`) and clusters off the main actor. Model on `Shared/UserNotifications/UserNotificationManager.swift`. First launch backfills recent articles; old stories are pruned alongside article retention.
-- **Smart Feeds**: "Stories" and "Blindspots" as new `SmartFeedDelegate`s registered in `Shared/SmartFeeds/SmartFeedsController.swift`. They return each story's lead article, so the existing article timeline is reused. Needs a `FetchType` case in Account if the existing article-ID fetch does not fit.
+- **Smart Feeds**: "Stories" and "Coverage Gaps" as new `SmartFeedDelegate`s registered in `Shared/SmartFeeds/SmartFeedsController.swift`. They return each story's lead article, so the existing article timeline is reused. Needs a `FetchType` case in Account if the existing article-ID fetch does not fit.
 - **Apple embedder**: `NaturalLanguage` sentence embeddings behind `TextEmbedder` in `Shared/Stories/`, falling back to TF-IDF for unsupported languages.
 
 Clustering approach: compare only articles from different feeds, same language, within a rolling window (default 72 hours); similarity combines embedding cosine of title plus lead text with named-entity overlap; each new article joins the best story above a threshold or starts a new one; a periodic pass merges stories that have converged. Thresholds are tuned against a labelled fixture set of real headlines with precision and recall asserted in tests.
 
-Blindspot rule (initial): a story with at least 3 labelled sources where one side (Left + Lean Left, or Right + Lean Right) has none and the other has a clear majority. Tunable in settings.
+Coverage gap rule (initial): a story with at least 3 labelled sources where one side (Left + Lean Left, or Right + Lean Right) has none and the other has a clear majority. Tunable in settings.
 
 UI (identical concepts on both platforms):
 
 - Lean picker in the feed inspector (`Mac/Inspector/FeedInspectorViewController.swift`, `iOS/Inspector/FeedInspectorViewController.swift`), with "suggested" shown distinctly until confirmed, plus a bulk "label my feeds" screen.
 - Timeline rows gain a small coverage bar and source count when the article belongs to a multi-source story (`Mac/MainWindow/Timeline/`, `iOS/MainTimeline/`).
 - Article view gains a "Coverage" section (other sources grouped by lean, headline and excerpt, click to open) appended by `Shared/Article Rendering/ArticleRenderer.swift` so it works with every existing theme; optional summary shown there.
-- Settings: clustering window, blindspot sensitivity, LLM key and an explicit notice that article text leaves the device when summaries are on (off by default).
+- Settings: clustering window, coverage gap sensitivity, LLM key and an explicit notice that article text leaves the device when summaries are on (off by default).
 
 ## Team structure
 
@@ -60,7 +68,7 @@ I lead, hold the plan, integrate branches, and personally (or through Fable agen
 
 | Agent | Model | Owns |
 |---|---|---|
-| Engine lead | Opus | `StoryKit`: clustering, blindspots, axis model, fixtures |
+| Engine lead | Opus | `StoryKit`: clustering, coverage gaps, axis model, fixtures |
 | Data lead | Opus | `StoriesDatabase`, `feedSettings` columns, OPML, `StoryCoordinator`, smart feed delegates |
 | Platform lead | Opus | Rebrand plumbing, identifiers, secrets, verify script, project files |
 | Summaries lead | Opus | `StorySummarizer` (Phase 5 only) |
@@ -95,7 +103,7 @@ Phase 0 findings (2026-12-03, upstream `211162614`):
 
 **Phase 3: Data and pipeline** (Data lead). `StoriesDatabase`, lean columns, OPML attribute, `StoryCoordinator`, Apple embedder, starter lean table (`Shared/Stories/SourceLeanSuggestions.json`, keyed by domain, roughly 50 to 100 well-known outlets, our own compilation with the method written up; **you review it before it ships**), a debug menu item reporting story counts. *Gate 2: all tests pass, stories form from your real feeds.*
 
-**Phase 4: UI** (Fable, with Data lead for wiring). Lean picker and bulk labelling, Stories and Blindspots smart feeds, timeline coverage bar, article Coverage section, settings. Mac and iOS built side by side from shared view models. *Gate 3: full feature walkthrough on both platforms.*
+**Phase 4: UI** (Fable, with Data lead for wiring). Lean picker and bulk labelling, Stories and Coverage Gaps smart feeds, timeline coverage bar, article Coverage section, settings. Mac and iOS built side by side from shared view models. *Gate 3: full feature walkthrough on both platforms.*
 
 **Phase 5: Optional summaries** (Summaries lead). Anthropic Messages API with the user's key, model selectable, cached per story in `summaries`, off by default. *Gate 4.*
 
@@ -106,7 +114,7 @@ Phase 0 findings (2026-12-03, upstream `211162614`):
 1. `buildscripts/wireloom-verify.sh` passes: lint, macOS tests, iOS simulator tests.
 2. Import an OPML of 15 or more outlets across the spectrum; starter labels appear as suggested; change one and confirm it persists across relaunch and OPML export and re-import.
 3. Refresh; "Stories" lists multi-source stories; open one and check the Coverage section lists the right articles and the bar matches the labels.
-4. Unsubscribe every right-leaning feed, refresh, and confirm stories move into "Blindspots".
+4. Unsubscribe every right-leaning feed, refresh, and confirm stories move into "Coverage Gaps".
 5. With no API key, confirm no network requests beyond feed fetching; add a key, enable summaries, confirm a summary appears and is cached.
 6. Repeat 2 to 4 on the iOS simulator.
 
