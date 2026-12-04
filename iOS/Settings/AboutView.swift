@@ -18,18 +18,18 @@ struct AboutView: View {
 					.frame(width: 100, height: 100)
 					.clipShape(RoundedRectangle(cornerRadius: 20))
 
-				Text(verbatim: "NetNewsWire")
+				Text(verbatim: "Wireloom")
 					.font(.largeTitle)
 
 				Text(verbatim: "\(Bundle.main.appName) \(Bundle.main.versionNumber) (build \(Bundle.main.buildNumber))")
 					.foregroundStyle(.secondary)
 					.textSelection(.enabled)
 
-				Text(verbatim: "By Brent Simmons and the NetNewsWire team")
-				Text("[netnewswire.com](https://netnewswire.com/)")
+				Text(verbatim: "Based on NetNewsWire by Brent Simmons and the NetNewsWire team, used under the MIT License.")
+				Text("[github.com/friedITguy/Wireloom](https://github.com/friedITguy/Wireloom)")
 
 				VStack(spacing: 6) {
-					Text(verbatim: "Credits")
+					Text(verbatim: "NetNewsWire Credits")
 						.bold()
 						.foregroundStyle(.secondary)
 						.padding(.top, 16)
