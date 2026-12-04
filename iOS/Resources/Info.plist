@@ -46,7 +46,7 @@
 			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>netnewswire</string>
+				<string>wireloom</string>
 			</array>
 		</dict>
 	</array>
@@ -218,8 +218,8 @@
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
 	<key>UserAgent</key>
-	<string>NetNewsWire (RSS Reader; https://netnewswire.com/)</string>
+	<string>Wireloom (RSS Reader; https://github.com/friedITguy/Wireloom)</string>
 	<key>UserAgentExtended</key>
-	<string>NetNewsWire (RSS Reader; https://netnewswire.com/; [platform]; [version] ([build]))</string>
+	<string>Wireloom (RSS Reader; https://github.com/friedITguy/Wireloom; [platform]; [version] ([build]))</string>
 </dict>
 </plist>
