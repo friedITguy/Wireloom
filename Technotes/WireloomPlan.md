@@ -15,7 +15,9 @@ Naming and design decisions (owner, 2026-12-04):
 - The one-sided coverage feature is called **Coverage Gaps** everywhere: product, code, comments and docs. Do not use the term a competing product uses for it; the owner understands it to be a trademark.
 - Logo: "The wired front page" (a tilted newspaper page with lean-coloured text lines and a cable plugged into it). Masters, export script and icon sets are in `Design/AppIcon/` on branch `design/app-icon`.
 - Lean colours: blue to orange. Left `#1F4E9E`, Lean Left `#7FA3DB`, Center `#A39F94`, Lean Right `#E9A66B`, Right `#B9560F`. Dark mode needs its own set.
-- Still open: coverage bar style, and the exact flag wording (proposed: "Coverage gap on the right").
+- Coverage bar: proportional segments (one segment per lean position, width by source count, unlabelled drawn hollow), always with a text summary beside it.
+- The About screens carry no app icon credit.
+- Still open: the exact flag wording (proposed: "Coverage gap on the right").
 - The owner approves every logo, design and style before it goes into the project.
 
 Upstream's CONTRIBUTING.md rules out AI features, so none of this is proposed upstream. We keep `main` mergeable from upstream by putting new code in new packages and touching existing files as little as possible.
