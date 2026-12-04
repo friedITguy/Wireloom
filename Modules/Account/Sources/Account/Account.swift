@@ -540,12 +540,18 @@ public enum FetchType {
 			return
 		}
 
+		// Wireloom: lean labels in the file. Sync services create their feeds
+		// during the refresh, so the labels are applied after it too.
+		let leanLabels = Self.leanLabelsByFeedURL(inOPMLFileAt: opmlFile)
+
 		Task { @MainActor in
 			do {
 				try await delegate.importOPML(opmlFile: opmlFile)
+				applyImportedLeanLabels(leanLabels)
 				// Reset the last fetch date to get the article history for the added feeds.
 				lastArticleFetchStartTime = nil
 				try? await delegate.refreshAll()
+				applyImportedLeanLabels(leanLabels)
 				completion(.success(()))
 			} catch {
 				completion(.failure(error))
