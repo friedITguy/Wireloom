@@ -119,7 +119,7 @@ import StoryKit
 		#expect(forward.stories == reversed.stories)
 	}
 
-	@Test func sameArticleIDInDifferentAccountsIsADifferentArticle() {
+	@Test func sameArticleIDInDifferentAccountsIsDistinct() {
 		var clusterer = StoryClusterer()
 		let other = makeMember("a", feed: "feed-2", title: volcanoA.title, lead: volcanoA.leadText, hours: 1, account: "cloud")
 		clusterer.add([volcanoA, other])
@@ -225,7 +225,7 @@ import StoryKit
 		#expect(withFeatures.features(for: key("b")) == original.features(for: key("b")))
 	}
 
-	@Test func restoringDropsDuplicateArticlesAndIgnoresStaleFeatures() throws {
+	@Test func restoringDropsDuplicatesAndStaleFeatures() throws {
 		let first = try #require(Story(id: "s1", members: [volcanoA]))
 		let second = try #require(Story(id: "s2", members: [volcanoA, volcanoB]))
 		let stale = MemberFeatures(embedderIdentifier: "old-model", vector: .dense([1]), entities: ["stale"])
@@ -237,7 +237,7 @@ import StoryKit
 		#expect(!features.entities.contains("stale"))
 	}
 
-	@Test func restoredStoriesAreNotRecheckedForMergingUntilTheyChange() throws {
+	@Test func restoredStoriesSkipMergeCheckUntilChanged() throws {
 		let configuration = ClusteringConfiguration(joinThreshold: 0.99, mergeThreshold: 0.3)
 		let storyA = try #require(Story(id: "local|a", members: [volcanoA]))
 		let storyB = try #require(Story(id: "local|b", members: [volcanoB]))

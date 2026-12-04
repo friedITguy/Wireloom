@@ -92,7 +92,7 @@ private func isClose(_ lhs: Double, _ rhs: Double) -> Bool {
 		#expect(embedder.documentFrequency(of: "lagarde") == 0)
 	}
 
-	@Test func comparableVectorWeightsRareTermsHigherAndIsNormalized() throws {
+	@Test func comparableVectorWeightsRareTermsHigher() throws {
 		var embedder = TFIDFEmbedder()
 		let vectors = [
 			try #require(embedder.vector(title: "Rates rise", leadText: "", language: "en")),
