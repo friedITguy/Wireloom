@@ -96,6 +96,7 @@ import Images
 
 		UNUserNotificationCenter.current().delegate = self
 		UserNotificationManager.shared.start()
+		StoryCoordinator.shared.start()
 
 		ArticleThemesManager.shared.start()
 		NetworkMonitor.shared.start()

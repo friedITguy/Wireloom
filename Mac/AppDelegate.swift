@@ -261,6 +261,7 @@ let appName = "Wireloom"
 
 		UNUserNotificationCenter.current().delegate = self
 		UserNotificationManager.shared.start()
+		StoryCoordinator.shared.start()
 
 		#if DEBUG
 		refreshTimer!.update()
@@ -277,6 +278,7 @@ let appName = "Wireloom"
 		}
 		#endif
 
+		addStoryCountsDebugMenuItem()
 		if !AppDefaults.showDebugMenu {
 			debugMenuItem.menu?.removeItem(debugMenuItem)
 		}

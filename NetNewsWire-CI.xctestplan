@@ -110,6 +110,13 @@
         "identifier" : "StoryKitTests",
         "name" : "StoryKitTests"
       }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:Modules\/StoriesDatabase",
+        "identifier" : "StoriesDatabaseTests",
+        "name" : "StoriesDatabaseTests"
+      }
     }
   ],
   "version" : 1
