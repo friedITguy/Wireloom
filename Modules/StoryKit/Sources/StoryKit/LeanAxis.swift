@@ -5,8 +5,8 @@
 
 import Foundation
 
-/// Which side of an axis a position belongs to. Blindspot rules work on sides,
-/// so an axis whose positions have no side never produces blindspots.
+/// Which side of an axis a position belongs to. Coverage gap rules work on sides,
+/// so an axis whose positions have no side never produces coverage gaps.
 public enum LeanSide: String, Sendable, Hashable, Codable, CaseIterable {
 	case left
 	case center

@@ -1,12 +1,12 @@
 //
-//  Blindspot.swift
+//  CoverageGap.swift
 //  StoryKit
 //
 
 import Foundation
 
-/// Tunable parameters of the blindspot rule.
-public struct BlindspotConfiguration: Sendable, Hashable {
+/// Tunable parameters of the coverage gap rule.
+public struct CoverageGapConfiguration: Sendable, Hashable {
 
 	/// A story needs at least this many labelled sources to be judged at all.
 	public var minimumLabelledSources: Int
@@ -20,11 +20,11 @@ public struct BlindspotConfiguration: Sendable, Hashable {
 		self.minimumCoveringShare = minimumCoveringShare
 	}
 
-	public static let standard = BlindspotConfiguration()
+	public static let standard = CoverageGapConfiguration()
 }
 
 /// A story covered by one side and not at all by the other.
-public struct Blindspot: Sendable, Hashable {
+public struct CoverageGap: Sendable, Hashable {
 
 	/// The side with no coverage: `.left` or `.right`.
 	public let missingSide: LeanSide
@@ -38,19 +38,19 @@ public struct Blindspot: Sendable, Hashable {
 	}
 }
 
-/// Applies the blindspot rule: at least `minimumLabelledSources` labelled
+/// Applies the coverage gap rule: at least `minimumLabelledSources` labelled
 /// sources, no source on one side (Left plus Lean Left, or Right plus Lean
 /// Right), and the other side holding at least `minimumCoveringShare` of the
 /// labelled sources. Center sources count toward the labelled total only.
-public struct BlindspotDetector: Sendable {
+public struct CoverageGapDetector: Sendable {
 
-	public let configuration: BlindspotConfiguration
+	public let configuration: CoverageGapConfiguration
 
-	public init(configuration: BlindspotConfiguration = .standard) {
+	public init(configuration: CoverageGapConfiguration = .standard) {
 		self.configuration = configuration
 	}
 
-	public func blindspot(in coverage: CoverageDistribution) -> Blindspot? {
+	public func coverageGap(in coverage: CoverageDistribution) -> CoverageGap? {
 		let labelled = coverage.labelledCount
 		guard labelled > 0, labelled >= configuration.minimumLabelledSources else {
 			return nil
@@ -78,10 +78,10 @@ public struct BlindspotDetector: Sendable {
 		guard share >= configuration.minimumCoveringShare else {
 			return nil
 		}
-		return Blindspot(missingSide: missingSide, coveringSide: coveringSide, coveringSourceCount: coveringCount, labelledSourceCount: labelled)
+		return CoverageGap(missingSide: missingSide, coveringSide: coveringSide, coveringSourceCount: coveringCount, labelledSourceCount: labelled)
 	}
 
-	public func blindspot(in story: Story, on axis: LeanAxis, labels: [String: LeanLabel]) -> Blindspot? {
-		blindspot(in: story.coverage(on: axis, labels: labels))
+	public func coverageGap(in story: Story, on axis: LeanAxis, labels: [String: LeanLabel]) -> CoverageGap? {
+		coverageGap(in: story.coverage(on: axis, labels: labels))
 	}
 }
