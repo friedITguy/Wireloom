@@ -14,7 +14,7 @@ enum HelpURL: String {
 	// describe the features Wireloom shares with it. Supporting NetNewsWire is
 	// deliberately left pointing upstream. Everything else is Wireloom’s own.
 	case helpHome = "https://netnewswire.com/help/"
-	case website = "https://github.com/friedITguy/Wireloom"
+	case website = "https://github.com/friedITguy/Wireloom#readme"
 	case releaseNotes = "https://github.com/friedITguy/Wireloom/releases/"
 	case howToSupportNetNewsWire = "https://github.com/Ranchero-Software/NetNewsWire/blob/main/Technotes/HowToSupportNetNewsWire.markdown"
 	case githubRepo = "https://github.com/friedITguy/Wireloom"
