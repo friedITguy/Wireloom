@@ -400,6 +400,7 @@ struct SidebarItemNode: Hashable, Sendable {
 		NotificationCenter.default.addObserver(self, selector: #selector(handleUnreadCountDisplaySettingDidChange(_:)), name: .unreadCountDisplaySettingDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineFeedIconsDisplayDidChange(_:)), name: .timelineFeedIconsDisplayDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarSmartFeedsVisibilityDidChange(_:)), name: .sidebarSmartFeedsVisibilityDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleStoriesDidChange(_:)), name: .StoriesDidChange, object: nil)
 
 		NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
 			Task { @MainActor in
@@ -511,6 +512,11 @@ struct SidebarItemNode: Hashable, Sendable {
 	func handle(_ response: UNNotificationResponse) {
 		let userInfo = response.notification.request.content.userInfo
 		handleReadArticle(userInfo)
+	}
+
+	/// Wireloom: shows an article chosen in the article view’s Coverage section.
+	func showArticle(withPath articlePathUserInfo: [AnyHashable: Any]) {
+		handleReadArticle([UserInfoKey.articlePath: articlePathUserInfo])
 	}
 
 	func resetFocus() {
@@ -719,6 +725,15 @@ struct SidebarItemNode: Hashable, Sendable {
 
 	@objc func handleUnreadCountDisplaySettingDidChange(_ notification: Notification) {
 		updateNavigationBarSubtitles(nil)
+	}
+
+	/// Wireloom: the Stories and Coverage Gaps timelines list different articles when stories change.
+	@objc func handleStoriesDidChange(_ notification: Notification) {
+		guard SmartFeedsController.shared.isStoryFeed(timelineFeed) else {
+			return
+		}
+		fetchAndReplaceArticlesAsync(animated: true, emptyFirst: false) {
+		}
 	}
 
 	/// Clears the selection when the selected smart feed is hidden, the same as on Mac.

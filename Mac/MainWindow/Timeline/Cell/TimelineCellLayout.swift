@@ -25,6 +25,7 @@ import RSCore
 	let thumbnailRect: NSRect
 	let separatorRect: NSRect
 	let paddingBottom: CGFloat
+	var coverageRect = NSRect.zero // Wireloom: see TimelineCellLayout+Coverage.swift
 
 	init(width: CGFloat, height: CGFloat, feedNameRect: NSRect, dateRect: NSRect, titleRect: NSRect, numberOfLinesForTitle: Int, summaryRect: NSRect, textRect: NSRect, unreadIndicatorRect: NSRect, starRect: NSRect, iconImageRect: NSRect, thumbnailRect: NSRect, separatorRect: NSRect, paddingBottom: CGFloat) {
 
@@ -100,7 +101,7 @@ import RSCore
 
 	static func height(for width: CGFloat, cellData: TimelineCellData, appearance: TimelineCellAppearance) -> CGFloat {
 
-		let layout = TimelineCellLayout(width: width, height: 0.0, cellData: cellData, appearance: appearance)
+		let layout = TimelineCellLayout.layoutIncludingCoverageLine(width: width, height: 0.0, cellData: cellData, appearance: appearance)
 		return layout.height
 	}
 }

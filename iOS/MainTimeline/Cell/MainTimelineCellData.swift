@@ -37,6 +37,7 @@ import Images
 	let fadesReadArticles: Bool
 	let feedNameAndDateAboveTitle: Bool
 	let showsFullTitles: Bool
+	var coverage: CoverageSummary? // Wireloom: set when the article’s story has two or more sources
 
 	/// With `showsFullTitles`, the title gets up to `fullTitleMaximumNumberOfLines` lines and there’s no summary.
 	/// An article with no title gets up to `fullTitleSummaryOnlyMaximumNumberOfLines` lines of summary instead.

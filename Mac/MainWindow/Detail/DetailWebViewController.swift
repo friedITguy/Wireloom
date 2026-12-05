@@ -127,6 +127,7 @@ final class DetailWebViewController: NSViewController {
 			}
 		}
 		NotificationCenter.default.addObserver(self, selector: #selector(currentArticleThemeDidChangeNotification(_:)), name: .CurrentArticleThemeDidChangeNotification, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleStoriesDidChange(_:)), name: .StoriesDidChange, object: nil)
 
 		webView.loadFileURL(ArticleRenderer.blank.url, allowingReadAccessTo: ArticleRenderer.blank.baseURL)
 	}
@@ -158,6 +159,14 @@ final class DetailWebViewController: NSViewController {
 
 	@objc func currentArticleThemeDidChangeNotification(_ note: Notification) {
 		reloadHTMLMaintainingScrollPosition()
+	}
+
+	/// Wireloom: brings the article’s Coverage section up to date without reloading the page.
+	@objc func handleStoriesDidChange(_ notification: Notification) {
+		guard let article, let script = ArticleCoverageSection.updateScript(for: article) else {
+			return
+		}
+		webView?.evaluateJavaScript(script)
 	}
 
 	// MARK: Media Functions
@@ -207,7 +216,7 @@ extension DetailWebViewController: WKScriptMessageHandler {
 		if message.name == MessageName.windowDidScroll {
 			windowScrollY = message.body as? CGFloat
 			lastWindowDidScrollMessageDate = Date()
-		} else if message.name == MessageName.mouseDidEnter, let link = message.body as? String {
+		} else if message.name == MessageName.mouseDidEnter, let link = message.body as? String, !ArticleCoverageSection.isCoverageLink(link) {
 			delegate?.mouseDidEnter(self, link: link)
 		} else if message.name == MessageName.mouseDidExit {
 			delegate?.mouseDidExit(self)
@@ -229,7 +238,7 @@ extension DetailWebViewController: WKNavigationDelegate, WKUIDelegate {
 
 	func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, preferences: WKWebpagePreferences, decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy, WKWebpagePreferences) -> Void) {
 		if navigationAction.navigationType == .linkActivated {
-			if let url = navigationAction.request.url {
+			if let url = navigationAction.request.url, !showArticleForCoverageLink(url) {
 				self.openInBrowser(url, flags: navigationAction.modifierFlags)
 			}
 			decisionHandler(.cancel, preferences)
