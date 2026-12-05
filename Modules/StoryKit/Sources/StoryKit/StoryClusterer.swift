@@ -314,15 +314,9 @@ private extension StoryClusterer {
 		let earlierIndex: Int
 		let laterIndex: Int
 
-		init(earlierIndex: Int, laterIndex: Int) {
-			self.earlierIndex = earlierIndex
-			self.laterIndex = laterIndex
-		}
-
 		/// The pair of two different story indexes, in order.
-		init(_ lhs: Int, _ rhs: Int) {
-			self.earlierIndex = min(lhs, rhs)
-			self.laterIndex = max(lhs, rhs)
+		static func between(_ lhs: Int, _ rhs: Int) -> MergePair {
+			MergePair(earlierIndex: min(lhs, rhs), laterIndex: max(lhs, rhs))
 		}
 
 		func involves(_ storyIndex: Int) -> Bool {
@@ -560,7 +554,7 @@ private extension StoryClusterer {
 				if neighbor < position && storyIDsToCheckForMerge.contains(stories[neighbor].id) {
 					continue
 				}
-				let pair = MergePair(position, neighbor)
+				let pair = MergePair.between(position, neighbor)
 				if let score = qualifyingMergeScore(of: pair, storiesByPosition: storiesByPosition, vectors: vectors) {
 					scoresByPair[pair] = score
 				}
@@ -583,7 +577,7 @@ private extension StoryClusterer {
 				candidateIndex.assign(member.id, toStory: pair.earlierIndex)
 			}
 			for neighbor in candidateIndex.storyIndexes(sharingTokensWith: survivor, excluding: pair.earlierIndex) {
-				let neighborPair = MergePair(pair.earlierIndex, neighbor)
+				let neighborPair = MergePair.between(pair.earlierIndex, neighbor)
 				if let score = qualifyingMergeScore(of: neighborPair, storiesByPosition: storiesByPosition, vectors: vectors) {
 					scoresByPair[neighborPair] = score
 				}
