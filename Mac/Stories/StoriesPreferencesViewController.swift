@@ -3,19 +3,24 @@
 //  Wireloom
 //
 //  The Stories pane in Preferences: how long a story stays open to new
-//  articles, how readily coverage gaps are flagged, and a button that opens
-//  the list of every feed's lean label. The pane is built in code.
+//  articles, how readily coverage gaps are flagged, a button that opens
+//  the list of every feed's lean label, and the optional AI summaries
+//  (switch, API key and model). The pane is built in code.
 //
 
 import AppKit
 import SwiftUI
 import RSCore
+import StorySummarizer
 
 final class StoriesPreferencesViewController: NSViewController {
 
 	private let windowPopUpButton = NSPopUpButton(frame: NSRect.zero, pullsDown: false)
 	private let sensitivityPopUpButton = NSPopUpButton(frame: NSRect.zero, pullsDown: false)
 	private let sensitivityExplanationLabel = StoriesPreferencesViewController.explanationLabel("")
+	private let summariesCheckbox = NSButton(checkboxWithTitle: NSLocalizedString("Summarize stories with Claude", comment: "Stories preferences: checkbox that turns AI story summaries on"), target: nil, action: nil)
+	private let apiKeyField = NSSecureTextField(frame: NSRect.zero)
+	private let modelPopUpButton = NSPopUpButton(frame: NSRect.zero, pullsDown: false)
 	private var feedLeanLabelsSheetController: NSViewController?
 
 	private static let margin: CGFloat = 20.0
@@ -39,13 +44,38 @@ final class StoriesPreferencesViewController: NSViewController {
 		sensitivityPopUpButton.target = self
 		sensitivityPopUpButton.action = #selector(sensitivityChanged(_:))
 
+		let summariesLabel = Self.rowLabel(NSLocalizedString("Summaries:", comment: "Stories preferences: label of the AI story summaries checkbox"))
+		let summariesNoticeLabel = Self.explanationLabel(StorySummaryStrings.notice)
+		let apiKeyLabel = Self.rowLabel(NSLocalizedString("Anthropic API key:", comment: "Stories preferences: label of the Anthropic API key field"))
+		let modelLabel = Self.rowLabel(NSLocalizedString("Model:", comment: "Stories preferences: label of the Claude model popup for story summaries"))
+		let modelExplanationLabel = Self.explanationLabel(StorySummaryStrings.modelExplanation)
+
+		summariesCheckbox.target = self
+		summariesCheckbox.action = #selector(summariesEnabledChanged(_:))
+
+		apiKeyField.placeholderString = NSLocalizedString("Paste your API key", comment: "Stories preferences: placeholder in the Anthropic API key field")
+		apiKeyField.cell?.sendsActionOnEndEditing = true
+		apiKeyField.target = self
+		apiKeyField.action = #selector(apiKeyChanged(_:))
+		apiKeyField.translatesAutoresizingMaskIntoConstraints = false
+		apiKeyField.widthAnchor.constraint(equalToConstant: Self.explanationWidth).isActive = true
+
+		modelPopUpButton.addItems(withTitles: SummaryModel.allCases.map { $0.displayName })
+		modelPopUpButton.target = self
+		modelPopUpButton.action = #selector(modelChanged(_:))
+
 		let gridView = NSGridView(views: [
 			[windowLabel, windowPopUpButton],
 			[NSGridCell.emptyContentView, windowExplanationLabel],
 			[sensitivityLabel, sensitivityPopUpButton],
 			[NSGridCell.emptyContentView, sensitivityExplanationLabel],
 			[leanLabelsLabel, leanLabelsButton],
-			[NSGridCell.emptyContentView, leanLabelsExplanationLabel]
+			[NSGridCell.emptyContentView, leanLabelsExplanationLabel],
+			[summariesLabel, summariesCheckbox],
+			[NSGridCell.emptyContentView, summariesNoticeLabel],
+			[apiKeyLabel, apiKeyField],
+			[modelLabel, modelPopUpButton],
+			[NSGridCell.emptyContentView, modelExplanationLabel]
 		])
 		gridView.translatesAutoresizingMaskIntoConstraints = false
 		gridView.columnSpacing = 8.0
@@ -56,6 +86,9 @@ final class StoriesPreferencesViewController: NSViewController {
 		// More room above each setting than between a setting and its explanation.
 		gridView.row(at: 2).topPadding = 12.0
 		gridView.row(at: 4).topPadding = 12.0
+		gridView.row(at: 6).topPadding = 12.0
+		gridView.row(at: 8).topPadding = 6.0
+		gridView.row(at: 9).topPadding = 6.0
 
 		let containerView = NSView()
 		containerView.addSubview(gridView)
@@ -101,6 +134,27 @@ final class StoriesPreferencesViewController: NSViewController {
 		updateUI()
 	}
 
+	@objc func summariesEnabledChanged(_ sender: Any?) {
+		StorySummarySettings.isEnabled = summariesCheckbox.state == .on
+	}
+
+	@objc func apiKeyChanged(_ sender: Any?) {
+		do {
+			try StorySummaryAPIKey.set(apiKeyField.stringValue)
+		} catch {
+			presentError(error)
+		}
+	}
+
+	@objc func modelChanged(_ sender: Any?) {
+		let models = SummaryModel.allCases
+		let selectedIndex = modelPopUpButton.indexOfSelectedItem
+		guard models.indices.contains(selectedIndex) else {
+			return
+		}
+		StorySummarySettings.model = models[selectedIndex]
+	}
+
 	@objc func showFeedLeanLabels(_ sender: Any?) {
 		guard feedLeanLabelsSheetController == nil else {
 			return
@@ -142,6 +196,12 @@ private extension StoriesPreferencesViewController {
 			sensitivityPopUpButton.selectItem(at: sensitivityIndex)
 		}
 		sensitivityExplanationLabel.stringValue = sensitivity.explanation
+
+		summariesCheckbox.state = StorySummarySettings.isEnabled ? .on : .off
+		apiKeyField.stringValue = StorySummaryAPIKey.current ?? ""
+		if let modelIndex = SummaryModel.allCases.firstIndex(of: StorySummarySettings.model) {
+			modelPopUpButton.selectItem(at: modelIndex)
+		}
 	}
 
 	func dismissFeedLeanLabels() {

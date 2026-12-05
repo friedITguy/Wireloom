@@ -37,6 +37,8 @@ import StoryKit
 		let columns: [Column]
 		/// Sources with no lean label.
 		let unlabelledEntries: [Entry]
+		/// The story's AI summary, or Summarize. Nil when summaries are off.
+		let summaryBlock: StorySummaryBlock?
 	}
 
 	/// The `id` of the section's element.
@@ -180,7 +182,8 @@ import StoryKit
 		let unlabelledEntries = unlabelledMembers.map { entry(for: $0, currentArticleKey: currentArticleKey) }
 
 		let summary = StoryCoverageProvider.shared.summary(for: story)
-		return Content(summary: summary, columns: columns, unlabelledEntries: unlabelledEntries)
+		let summaryBlock = StorySummaryController.shared.block(for: story)
+		return Content(summary: summary, columns: columns, unlabelledEntries: unlabelledEntries, summaryBlock: summaryBlock)
 	}
 
 	// MARK: - HTML
@@ -193,6 +196,9 @@ import StoryKit
 		lines.append("<h2 class=\"wl-title\">\(title.escapingSpecialXMLCharacters)</h2>")
 		lines.append(barHTML(for: content.summary))
 		lines.append(summaryHTML(for: content.summary))
+		if let summaryBlock = content.summaryBlock {
+			lines.append(summaryBlockHTML(for: summaryBlock))
+		}
 
 		lines.append("<div class=\"wl-columns\">")
 		for column in content.columns {
@@ -254,6 +260,7 @@ import StoryKit
 		rules.append("@media (prefers-color-scheme: dark) { :root { \(darkVariables.joined(separator: " ")) } }")
 		rules.append(contentsOf: segmentRules)
 		rules.append(layoutCSS.replacingOccurrences(of: "#coverage", with: "#\(elementID)"))
+		rules.append(summaryLayoutCSS.replacingOccurrences(of: "#coverage", with: "#\(elementID)"))
 		return "\n" + rules.joined(separator: "\n") + "\n"
 	}()
 
