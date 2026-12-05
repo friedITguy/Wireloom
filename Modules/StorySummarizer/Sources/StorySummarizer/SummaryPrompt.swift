@@ -30,14 +30,14 @@ public enum SummaryPrompt {
 	/// headline and excerpt, shortened to fit `SummaryLimits`.
 	public static func userMessage(for articles: [SummaryArticle]) -> String {
 		let headlines = articles.map { shortened($0.headline, toLength: SummaryLimits.maximumHeadlineLength) }
-		let leadTextLength = leadTextLength(forArticleCount: articles.count, headlineLength: headlines.reduce(0) { $0 + $1.count })
+		let excerptLength = leadTextLength(forArticleCount: articles.count, headlineLength: headlines.reduce(0) { $0 + $1.count })
 
 		var lines = [String]()
 		lines.append("These \(articles.count) articles about one news story come from \(articles.count) different sources, in order of publication. Each lean is the reader’s own label for the source, on a five-point scale: Left, Lean Left, Center, Lean Right, Right. “Unlabelled” means the reader has not labelled the source.")
 		lines.append("")
 		lines.append("<articles>")
 		for (index, article) in articles.enumerated() {
-			let excerpt = shortened(article.leadText, toLength: leadTextLength)
+			let excerpt = shortened(article.leadText, toLength: excerptLength)
 			lines.append("<article number=\"\(index + 1)\">")
 			lines.append("<source>\(escaped(article.sourceName))</source>")
 			lines.append("<lean>\(escaped(article.leanName ?? "Unlabelled"))</lean>")
