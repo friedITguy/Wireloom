@@ -1,0 +1,183 @@
+//
+//  StoriesPreferencesViewController.swift
+//  Wireloom
+//
+//  The Stories pane in Preferences: how long a story stays open to new
+//  articles, how readily coverage gaps are flagged, and a button that opens
+//  the list of every feed's lean label. The pane is built in code.
+//
+
+import AppKit
+import SwiftUI
+import RSCore
+
+final class StoriesPreferencesViewController: NSViewController {
+
+	private let windowPopUpButton = NSPopUpButton(frame: NSRect.zero, pullsDown: false)
+	private let sensitivityPopUpButton = NSPopUpButton(frame: NSRect.zero, pullsDown: false)
+	private let sensitivityExplanationLabel = StoriesPreferencesViewController.explanationLabel("")
+	private var feedLeanLabelsSheetController: NSViewController?
+
+	private static let margin: CGFloat = 20.0
+	private static let explanationWidth: CGFloat = 320.0
+
+	override func loadView() {
+		let windowLabel = Self.rowLabel(NSLocalizedString("Group articles published within:", comment: "Stories preferences: label of the story grouping window popup"))
+		let windowExplanationLabel = Self.explanationLabel(NSLocalizedString("Articles about the same event become one story when they are published within this time of each other.", comment: "Stories preferences: explains the story grouping window"))
+
+		let sensitivityLabel = Self.rowLabel(NSLocalizedString("Coverage gap sensitivity:", comment: "Stories preferences: label of the coverage gap sensitivity popup"))
+
+		let leanLabelsLabel = Self.rowLabel(NSLocalizedString("Lean labels:", comment: "Stories preferences: label of the button that opens the list of feed lean labels"))
+		let leanLabelsButton = NSButton(title: NSLocalizedString("Label Feeds…", comment: "Stories preferences: button that opens the list of feed lean labels"), target: self, action: #selector(showFeedLeanLabels(_:)))
+		let leanLabelsExplanationLabel = Self.explanationLabel(NSLocalizedString("See every feed’s lean label, confirm the ones Wireloom suggested, and change or clear any of them.", comment: "Stories preferences: explains the Label Feeds button"))
+
+		windowPopUpButton.addItems(withTitles: StoryClusteringWindow.allCases.map { $0.name })
+		windowPopUpButton.target = self
+		windowPopUpButton.action = #selector(clusteringWindowChanged(_:))
+
+		sensitivityPopUpButton.addItems(withTitles: CoverageGapSensitivity.allCases.map { $0.name })
+		sensitivityPopUpButton.target = self
+		sensitivityPopUpButton.action = #selector(sensitivityChanged(_:))
+
+		let gridView = NSGridView(views: [
+			[windowLabel, windowPopUpButton],
+			[NSGridCell.emptyContentView, windowExplanationLabel],
+			[sensitivityLabel, sensitivityPopUpButton],
+			[NSGridCell.emptyContentView, sensitivityExplanationLabel],
+			[leanLabelsLabel, leanLabelsButton],
+			[NSGridCell.emptyContentView, leanLabelsExplanationLabel]
+		])
+		gridView.translatesAutoresizingMaskIntoConstraints = false
+		gridView.columnSpacing = 8.0
+		gridView.rowSpacing = 6.0
+		gridView.rowAlignment = .firstBaseline
+		gridView.column(at: 0).xPlacement = .trailing
+		gridView.column(at: 1).xPlacement = .leading
+		// More room above each setting than between a setting and its explanation.
+		gridView.row(at: 2).topPadding = 12.0
+		gridView.row(at: 4).topPadding = 12.0
+
+		let containerView = NSView()
+		containerView.addSubview(gridView)
+		NSLayoutConstraint.activate([
+			gridView.topAnchor.constraint(equalTo: containerView.topAnchor, constant: Self.margin),
+			gridView.bottomAnchor.constraint(equalTo: containerView.bottomAnchor, constant: -Self.margin),
+			gridView.centerXAnchor.constraint(equalTo: containerView.centerXAnchor),
+			gridView.leadingAnchor.constraint(greaterThanOrEqualTo: containerView.leadingAnchor, constant: Self.margin),
+			gridView.trailingAnchor.constraint(lessThanOrEqualTo: containerView.trailingAnchor, constant: -Self.margin)
+		])
+		view = containerView
+	}
+
+	override func viewDidLoad() {
+		super.viewDidLoad()
+		updateUI()
+		view.sizeToFittingSize()
+	}
+
+	override func viewWillAppear() {
+		super.viewWillAppear()
+		updateUI()
+	}
+
+	// MARK: - Actions
+
+	@objc func clusteringWindowChanged(_ sender: Any?) {
+		let windows = StoryClusteringWindow.allCases
+		let selectedIndex = windowPopUpButton.indexOfSelectedItem
+		guard windows.indices.contains(selectedIndex) else {
+			return
+		}
+		StorySettings.clusteringWindow = windows[selectedIndex]
+	}
+
+	@objc func sensitivityChanged(_ sender: Any?) {
+		let sensitivities = CoverageGapSensitivity.allCases
+		let selectedIndex = sensitivityPopUpButton.indexOfSelectedItem
+		guard sensitivities.indices.contains(selectedIndex) else {
+			return
+		}
+		StorySettings.coverageGapSensitivity = sensitivities[selectedIndex]
+		updateUI()
+	}
+
+	@objc func showFeedLeanLabels(_ sender: Any?) {
+		guard feedLeanLabelsSheetController == nil else {
+			return
+		}
+		let sheetView = FeedLeanLabelsSheetView(done: { [weak self] in
+			self?.dismissFeedLeanLabels()
+		})
+		let hostingController = NSHostingController(rootView: sheetView)
+		feedLeanLabelsSheetController = hostingController
+		presentAsSheet(hostingController)
+	}
+}
+
+private extension StoriesPreferencesViewController {
+
+	static func rowLabel(_ text: String) -> NSTextField {
+		let textField = NSTextField(labelWithString: text)
+		textField.alignment = .right
+		return textField
+	}
+
+	static func explanationLabel(_ text: String) -> NSTextField {
+		let textField = NSTextField(wrappingLabelWithString: text)
+		textField.font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
+		textField.textColor = NSColor.secondaryLabelColor
+		textField.isSelectable = false
+		textField.preferredMaxLayoutWidth = explanationWidth
+		textField.translatesAutoresizingMaskIntoConstraints = false
+		textField.widthAnchor.constraint(equalToConstant: explanationWidth).isActive = true
+		return textField
+	}
+
+	func updateUI() {
+		if let windowIndex = StoryClusteringWindow.allCases.firstIndex(of: StorySettings.clusteringWindow) {
+			windowPopUpButton.selectItem(at: windowIndex)
+		}
+		let sensitivity = StorySettings.coverageGapSensitivity
+		if let sensitivityIndex = CoverageGapSensitivity.allCases.firstIndex(of: sensitivity) {
+			sensitivityPopUpButton.selectItem(at: sensitivityIndex)
+		}
+		sensitivityExplanationLabel.stringValue = sensitivity.explanation
+	}
+
+	func dismissFeedLeanLabels() {
+		guard let feedLeanLabelsSheetController else {
+			return
+		}
+		dismiss(feedLeanLabelsSheetController)
+		self.feedLeanLabelsSheetController = nil
+	}
+}
+
+// MARK: - FeedLeanLabelsSheetView
+
+/// The shared Feed Lean Labels list, with a title and a Done button for the sheet.
+private struct FeedLeanLabelsSheetView: View {
+
+	let done: () -> Void
+
+	var body: some View {
+		VStack(spacing: 0.0) {
+			Text("Feed Lean Labels", comment: "Title of the screen that lists every feed with its lean label")
+				.font(.headline)
+				.padding(12.0)
+			FeedLeanLabelsView()
+			Divider()
+			HStack {
+				Spacer()
+				Button {
+					done()
+				} label: {
+					Text("Done", comment: "Done")
+				}
+				.keyboardShortcut(.defaultAction)
+			}
+			.padding(12.0)
+		}
+		.frame(width: 540.0, height: 480.0)
+	}
+}

@@ -49,6 +49,9 @@ struct SettingsView: View {
 						}
 					}
 				}
+				Section {
+					navigationRow(.stories, destination: .stories) // Wireloom
+				}
 				Section(SettingsSection.appearance.title) {
 					navigationRow(.general, destination: .general)
 					navigationRow(.sidebar, destination: .sidebar)
@@ -240,6 +243,8 @@ private extension SettingsView {
 					popDestination()
 				}
 			}
+		case .stories:
+			StoriesSettingsView()
 		case .general:
 			GeneralSettingsView()
 		case .sidebar:
@@ -487,6 +492,7 @@ private enum SettingsSection {
 	case importSubscriptions
 	case exportSubscriptions
 	case addNetNewsWireNewsFeed
+	case stories // Wireloom
 	case general
 	case sidebar
 	case timeline
@@ -517,6 +523,8 @@ private enum SettingsSection {
 			NSLocalizedString("Export Subscriptions", comment: "Export Subscriptions")
 		case .addNetNewsWireNewsFeed:
 			NSLocalizedString("Add NetNewsWire News Feed", comment: "Add NetNewsWire News Feed")
+		case .stories:
+			NSLocalizedString("Stories", comment: "Stories smart feed title")
 		case .general:
 			NSLocalizedString("General", comment: "Preferences")
 		case .sidebar:
@@ -564,6 +572,8 @@ private enum SettingsSection {
 			Assets.Images.settingsExportSubscriptions
 		case .addNetNewsWireNewsFeed:
 			Assets.Images.settingsNetNewsWireNewsFeed
+		case .stories:
+			UIImage(systemName: "square.stack.3d.up") ?? UIImage()
 		case .general:
 			Assets.Images.preferencesToolbarAppearance
 		case .sidebar:
@@ -601,6 +611,7 @@ private enum SettingsSection {
 private enum SettingsDestination: Hashable {
 	case account(accountID: String)
 	case addAccount
+	case stories // Wireloom
 	case general
 	case sidebar
 	case timeline

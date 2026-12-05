@@ -33,6 +33,10 @@ final class PreferencesWindowController: NSWindowController, NSToolbarDelegate {
 								   name: NSLocalizedString("Timeline", comment: "Timeline"),
 								   image: Assets.Images.preferencesToolbarTimeline,
 								   makeViewController: { TimelinePreferencesViewController() }),
+		PreferencesToolbarItemSpec(identifier: NSToolbarItem.Identifier("Stories"), // Wireloom
+								   name: NSLocalizedString("Stories", comment: "Stories smart feed title"),
+								   image: NSImage(symbol: "square.stack.3d.up"),
+								   makeViewController: { StoriesPreferencesViewController() }),
 		PreferencesToolbarItemSpec(identifier: NSToolbarItem.Identifier("Accounts"),
 								   name: NSLocalizedString("Accounts", comment: "Preferences"),
 								   image: Assets.Images.preferencesToolbarAccounts,

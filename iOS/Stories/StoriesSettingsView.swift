@@ -1,0 +1,88 @@
+//
+//  StoriesSettingsView.swift
+//  Wireloom
+//
+//  The Stories screen in Settings: how long a story stays open to new
+//  articles, how readily coverage gaps are flagged, and the list of every
+//  feed's lean label.
+//
+
+import SwiftUI
+
+struct StoriesSettingsView: View {
+
+	@State private var clusteringWindow = StorySettings.clusteringWindow
+	@State private var sensitivity = StorySettings.coverageGapSensitivity
+
+	var body: some View {
+		List {
+			clusteringWindowSection
+			sensitivitySection
+			leanLabelsSection
+		}
+		.settingsAccentTint()
+		.navigationTitle(Text("Stories", comment: "Stories smart feed title"))
+	}
+}
+
+private extension StoriesSettingsView {
+
+	var clusteringWindowSection: some View {
+		Section {
+			Picker(selection: clusteringWindowBinding) {
+				ForEach(StoryClusteringWindow.allCases, id: \.self) { window in
+					Text(verbatim: window.name).tag(window)
+				}
+			} label: {
+				Text("Group Articles Published Within", comment: "Stories settings: label of the story grouping window picker")
+			}
+		} footer: {
+			Text("Articles about the same event become one story when they are published within this time of each other.", comment: "Stories preferences: explains the story grouping window")
+		}
+	}
+
+	var sensitivitySection: some View {
+		Section {
+			Picker(selection: sensitivityBinding) {
+				ForEach(CoverageGapSensitivity.allCases, id: \.self) { option in
+					Text(verbatim: option.name).tag(option)
+				}
+			} label: {
+				Text("Coverage Gap Sensitivity", comment: "Stories settings: label of the coverage gap sensitivity picker")
+			}
+		} footer: {
+			Text(verbatim: sensitivity.explanation)
+		}
+	}
+
+	var leanLabelsSection: some View {
+		Section {
+			NavigationLink {
+				FeedLeanLabelsView()
+					.settingsAccentTint()
+			} label: {
+				Text("Feed Lean Labels", comment: "Title of the screen that lists every feed with its lean label")
+			}
+		} footer: {
+			Text("See every feed’s lean label, confirm the ones Wireloom suggested, and change or clear any of them.", comment: "Stories preferences: explains the Label Feeds button")
+		}
+	}
+
+	var clusteringWindowBinding: Binding<StoryClusteringWindow> {
+		Binding {
+			clusteringWindow
+		} set: { newValue in
+			clusteringWindow = newValue
+			StorySettings.clusteringWindow = newValue
+		}
+	}
+
+	var sensitivityBinding: Binding<CoverageGapSensitivity> {
+		Binding {
+			sensitivity
+		} set: { newValue in
+			sensitivity = newValue
+			StorySettings.coverageGapSensitivity = newValue
+		}
+	}
+}
