@@ -129,6 +129,12 @@ struct StoryCounts: Sendable, Hashable {
 		snapshot.story(withID: storyID)
 	}
 
+	/// The stories database, once the pipeline has started. Story summaries
+	/// are cached in it.
+	var storiesDatabase: StoriesDatabase? {
+		processor?.database
+	}
+
 	/// Stories with articles from at least two sources, newest activity first.
 	var multiSourceStories: [Story] {
 		snapshot.multiSourceStories

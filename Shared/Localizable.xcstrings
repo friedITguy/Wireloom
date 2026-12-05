@@ -1999,6 +1999,99 @@
           }
         }
       }
+    },
+    "Add your Anthropic API key in the Stories settings to summarize stories." : {
+      "comment" : "Story summary error: no API key is stored"
+    },
+    "Anthropic did not accept your API key. Check it in the Stories settings." : {
+      "comment" : "Story summary error: the API key was rejected"
+    },
+    "Anthropic reported a billing problem with your account." : {
+      "comment" : "Story summary error: billing problem"
+    },
+    "Your Anthropic API key is not allowed to make this request." : {
+      "comment" : "Story summary error: permission denied"
+    },
+    "The chosen model is not available to your Anthropic account. Choose another in the Stories settings." : {
+      "comment" : "Story summary error: model not found or not available"
+    },
+    "Anthropic is limiting requests from your account. Try again in a minute." : {
+      "comment" : "Story summary error: rate limited"
+    },
+    "Anthropic is busy or unavailable. Try again later." : {
+      "comment" : "Story summary error: the API is overloaded or had a server error"
+    },
+    "Could not reach Anthropic. Check your internet connection." : {
+      "comment" : "Story summary error: network failure"
+    },
+    "Claude declined to summarize this story." : {
+      "comment" : "Story summary error: the model declined"
+    },
+    "Claude did not return a complete summary." : {
+      "comment" : "Story summary error: the reply was empty or cut off"
+    },
+    "Anthropic could not summarize this story." : {
+      "comment" : "Story summary error: the request was rejected or the response could not be read"
+    },
+    "AI-Generated Summary" : {
+      "comment" : "Heading of the AI summary in an article’s Coverage section"
+    },
+    "Summarize" : {
+      "comment" : "Link in an article’s Coverage section that asks Claude for a summary of the story"
+    },
+    "Summarizing…" : {
+      "comment" : "Shown in an article’s Coverage section while a story summary is being made"
+    },
+    "The story has changed since." : {
+      "comment" : "Shown after a story summary’s attribution when sources have joined or left the story since it was written"
+    },
+    "Summarize Again" : {
+      "comment" : "Link in an article’s Coverage section that asks Claude for a new summary of the story"
+    },
+    "Try Again" : {
+      "comment" : "Link in an article’s Coverage section that asks for a story summary again after a failure"
+    },
+    "Written by Claude from these sources’ headlines and excerpts. It can contain mistakes." : {
+      "comment" : "Attribution under a story summary when the model is not known"
+    },
+    "Written by %@ from these sources’ headlines and excerpts. It can contain mistakes." : {
+      "comment" : "Attribution under a story summary; %@ is the model’s name, such as “Claude Opus 5.5”"
+    },
+    "When this is on, choosing Summarize in an article’s Coverage section sends that story’s headlines and article excerpts, with their source names and lean labels, to Anthropic. The request uses your own API key and is billed to your Anthropic account. Nothing is sent while this is off. Summaries are written by AI and can contain mistakes." : {
+      "comment" : "Stories settings: notice under the AI story summaries switch"
+    },
+    "More capable models write better summaries and cost more for each one. Claude Haiku 5.5 costs the least; Claude Fable 5.2 costs the most." : {
+      "comment" : "Stories settings: explains the choice of Claude model for story summaries"
+    },
+    "Summarize stories with Claude" : {
+      "comment" : "Stories preferences: checkbox that turns AI story summaries on"
+    },
+    "Summaries:" : {
+      "comment" : "Stories preferences: label of the AI story summaries checkbox"
+    },
+    "Anthropic API key:" : {
+      "comment" : "Stories preferences: label of the Anthropic API key field"
+    },
+    "Model:" : {
+      "comment" : "Stories preferences: label of the Claude model popup for story summaries"
+    },
+    "Paste your API key" : {
+      "comment" : "Stories preferences: placeholder in the Anthropic API key field"
+    },
+    "Could Not Save the API Key" : {
+      "comment" : "Stories settings: title of the alert shown when the Anthropic API key cannot be saved"
+    },
+    "Summarize Stories with Claude" : {
+      "comment" : "Stories settings: switch that turns AI story summaries on"
+    },
+    "Anthropic API Key" : {
+      "comment" : "Stories settings: prompt in the Anthropic API key field"
+    },
+    "Model" : {
+      "comment" : "Stories settings: label of the Claude model picker for story summaries"
+    },
+    "Summaries" : {
+      "comment" : "Stories settings: header of the AI story summaries section"
     }
   },
   "version" : "1.1"

@@ -2,7 +2,8 @@
 //  DetailWebViewController+Coverage.swift
 //  Wireloom
 //
-//  Opens the article behind a link in the article view's Coverage section.
+//  Opens the article behind a link in the article view's Coverage section,
+//  or asks for a story summary when the link is Summarize.
 //
 
 import AppKit
@@ -16,6 +17,9 @@ extension DetailWebViewController {
 	func showArticleForCoverageLink(_ url: URL) -> Bool {
 		guard ArticleCoverageSection.isCoverageLink(url) else {
 			return false
+		}
+		if ArticleCoverageSection.handleSummarizeLink(url) {
+			return true
 		}
 		guard let linkedArticle = ArticleCoverageSection.article(forLink: url),
 			  let mainWindowController = view.window?.windowController as? MainWindowController else {
