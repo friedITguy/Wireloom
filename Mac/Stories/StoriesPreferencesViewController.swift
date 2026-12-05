@@ -178,7 +178,8 @@ private extension StoriesPreferencesViewController {
 // MARK: - FeedLeanLabelsSheetView
 
 /// The shared Feed Lean Labels list, with a title and a Done button for the sheet.
-private struct FeedLeanLabelsSheetView: View {
+/// Also shown from the introduction. See StoryIntroductionSheet.swift.
+struct FeedLeanLabelsSheetView: View {
 
 	let done: () -> Void
 

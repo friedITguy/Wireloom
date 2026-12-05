@@ -13,12 +13,14 @@ struct StoriesSettingsView: View {
 
 	@State private var clusteringWindow = StorySettings.clusteringWindow
 	@State private var sensitivity = StorySettings.coverageGapSensitivity
+	@State private var isShowingIntroduction = false
 
 	var body: some View {
 		List {
 			clusteringWindowSection
 			sensitivitySection
 			leanLabelsSection
+			introductionSection
 		}
 		.settingsAccentTint()
 		.navigationTitle(Text("Stories", comment: "Stories smart feed title"))
@@ -65,6 +67,20 @@ private extension StoriesSettingsView {
 			}
 		} footer: {
 			Text("See every feed’s lean label, confirm the ones Wireloom suggested, and change or clear any of them.", comment: "Stories preferences: explains the Label Feeds button")
+		}
+	}
+
+	/// Opens the introduction that was shown at first launch.
+	var introductionSection: some View {
+		Section {
+			Button {
+				isShowingIntroduction = true
+			} label: {
+				Text("How Stories Work", comment: "Stories settings: button that shows the introduction again")
+			}
+			.sheet(isPresented: $isShowingIntroduction) {
+				StoryIntroductionScreen()
+			}
 		}
 	}
 
