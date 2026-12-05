@@ -17,7 +17,9 @@ Naming and design decisions (owner, 2026-12-04):
 - Lean colours: blue to orange. Left `#1F4E9E`, Lean Left `#7FA3DB`, Center `#A39F94`, Lean Right `#E9A66B`, Right `#B9560F`. Dark mode needs its own set.
 - Coverage bar: proportional segments (one segment per lean position, width by source count, unlabelled drawn hollow), always with a text summary beside it.
 - The About screens carry no app icon credit.
-- Still open: the exact flag wording (proposed: "Coverage gap on the right").
+- Flag wording, with this exact capitalisation: "Coverage Gap on the Right" and "Coverage Gap on the Left".
+- Dark-mode lean colours (lighter, for dark backgrounds): Left `#4F86E8`, Lean Left `#9DBDF0`, Center `#B5B1A6`, Lean Right `#F2B77E`, Right `#E0762A`.
+- Approved mock-ups for the timeline row, the article Coverage section and the feed lean picker are in the design review deck, summarised in the Phase 4 brief.
 - The owner approves every logo, design and style before it goes into the project.
 
 Upstream's CONTRIBUTING.md rules out AI features, so none of this is proposed upstream. We keep `main` mergeable from upstream by putting new code in new packages and touching existing files as little as possible.
