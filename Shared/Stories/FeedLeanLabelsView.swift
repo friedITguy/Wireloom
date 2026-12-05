@@ -213,15 +213,42 @@ private struct FeedLeanRowView: View {
 	let row: FeedLeanRow
 	let model: FeedLeanLabelsModel
 
+	@Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
 	var body: some View {
-		HStack(spacing: 8.0) {
-			names
-			Spacer(minLength: 8.0)
-			if row.state.isSuggested {
-				confirmButton
+		if dynamicTypeSize.isAccessibilitySize {
+			// At the largest text sizes the controls go under the names, so the names keep the row's width.
+			VStack(alignment: .leading, spacing: 8.0) {
+				names
+				HStack(spacing: 8.0) {
+					if row.state.isSuggested {
+						confirmButton
+					}
+					leanMenu
+				}
 			}
-			leanMenu
+		} else {
+			HStack(spacing: 8.0) {
+				names
+				Spacer(minLength: 8.0)
+				if row.state.isSuggested {
+					confirmButton
+				}
+				leanMenu
+			}
 		}
+	}
+
+	/// "Confirm lean label for BBC News". A list of buttons that all say "Confirm" tells VoiceOver users nothing.
+	private var confirmAccessibilityLabel: String {
+		let format = NSLocalizedString("Confirm lean label for %@", comment: "Accessibility: the button that confirms one feed’s suggested lean label; %@ is the feed’s name")
+		return String.localizedStringWithFormat(format, row.name)
+	}
+
+	/// "Lean label for BBC News".
+	private var leanMenuAccessibilityLabel: String {
+		let format = NSLocalizedString("Lean label for %@", comment: "Accessibility: the menu that sets one feed’s lean label; %@ is the feed’s name")
+		return String.localizedStringWithFormat(format, row.name)
 	}
 
 	private var names: some View {
@@ -242,6 +269,7 @@ private struct FeedLeanRowView: View {
 			Text("Confirm", comment: "Button that confirms a suggested lean label")
 		}
 		.buttonStyle(.bordered)
+		.accessibilityLabel(Text(verbatim: confirmAccessibilityLabel))
 	}
 
 	private var leanMenu: some View {
@@ -260,7 +288,7 @@ private struct FeedLeanRowView: View {
 			LeanStateBadge(state: row.state)
 		}
 		.fixedSize()
-		.accessibilityLabel(Text("Lean", comment: "Title of the lean picker in the feed inspector"))
+		.accessibilityLabel(Text(verbatim: leanMenuAccessibilityLabel))
 		.accessibilityValue(Text(verbatim: row.state.summaryText))
 	}
 

@@ -96,6 +96,11 @@ private extension TimelineCoverageLineView {
 		addSubview(flagLabel)
 		barView.setAccessibilityElement(true)
 		barView.setAccessibilityRole(.image)
+		// The bar's description already says the count and the flag, so VoiceOver skips the two labels.
+		for label in [countLabel, flagLabel] {
+			label.setAccessibilityElement(false)
+			label.cell?.setAccessibilityElement(false)
+		}
 		updateFonts()
 	}
 
@@ -108,6 +113,8 @@ private extension TimelineCoverageLineView {
 	func updateContents() {
 		barView.segments = summary?.segments ?? []
 		barView.setAccessibilityLabel(summary?.accessibilityDescription)
+		// How the sources are spread is drawn with colour, so it is also there in words.
+		toolTip = summary?.accessibilityDescription
 
 		let flagText = summary?.gapFlagText ?? ""
 		var countText = summary?.sourceCountText ?? ""

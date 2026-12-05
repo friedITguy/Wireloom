@@ -64,8 +64,6 @@ final class TimelineCoverageColumnCellView: NSTableCellView {
 		didSet {
 			coverageLineView.summary = summary
 			coverageLineView.isHidden = summary == nil
-			// The column can be too narrow for the flag, so the whole description is also a tooltip.
-			toolTip = summary?.accessibilityDescription
 		}
 	}
 

@@ -34,10 +34,12 @@ final class StoriesPreferencesViewController: NSViewController {
 		let leanLabelsExplanationLabel = Self.explanationLabel(NSLocalizedString("See every feed’s lean label, confirm the ones Wireloom suggested, and change or clear any of them.", comment: "Stories preferences: explains the Label Feeds button"))
 
 		windowPopUpButton.addItems(withTitles: StoryClusteringWindow.allCases.map { $0.name })
+		windowPopUpButton.setAccessibilityLabel(windowLabel.stringValue)
 		windowPopUpButton.target = self
 		windowPopUpButton.action = #selector(clusteringWindowChanged(_:))
 
 		sensitivityPopUpButton.addItems(withTitles: CoverageGapSensitivity.allCases.map { $0.name })
+		sensitivityPopUpButton.setAccessibilityLabel(sensitivityLabel.stringValue)
 		sensitivityPopUpButton.target = self
 		sensitivityPopUpButton.action = #selector(sensitivityChanged(_:))
 
@@ -162,6 +164,7 @@ private extension StoriesPreferencesViewController {
 			sensitivityPopUpButton.selectItem(at: sensitivityIndex)
 		}
 		sensitivityExplanationLabel.stringValue = sensitivity.explanation
+		sensitivityPopUpButton.setAccessibilityHelp(sensitivity.explanation)
 		showStoriesCheckbox.state = StorySettings.showStoriesFeed ? .on : .off
 		showCoverageGapsCheckbox.state = StorySettings.showCoverageGapsFeed ? .on : .off
 	}
