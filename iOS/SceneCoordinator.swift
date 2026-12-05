@@ -2551,7 +2551,7 @@ private extension SceneCoordinator {
 	}
 
 	func replaceArticles(with unsortedArticles: Set<Article>, animated: Bool) {
-		let sortedArticles = Array(unsortedArticles).sortedByDate(sortDirection, groupByFeed: groupByFeed)
+		let sortedArticles = StoryTimelineOrdering.sorted(Array(unsortedArticles), direction: sortDirection, groupByFeed: groupByFeed, timelineFeed: timelineFeed) // Wireloom: the story smart feeds are ordered by latest activity
 		replaceArticles(with: sortedArticles, animated: animated)
 	}
 
