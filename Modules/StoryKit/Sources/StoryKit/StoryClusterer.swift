@@ -316,7 +316,7 @@ private extension StoryClusterer {
 
 		/// The pair of two different story indexes, in order.
 		static func between(_ lhs: Int, _ rhs: Int) -> MergePair {
-			MergePair(earlierIndex: min(lhs, rhs), laterIndex: max(lhs, rhs))
+			MergePair(earlierIndex: Swift.min(lhs, rhs), laterIndex: Swift.max(lhs, rhs))
 		}
 
 		func involves(_ storyIndex: Int) -> Bool {
