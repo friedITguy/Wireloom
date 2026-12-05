@@ -27,6 +27,7 @@ import Images
 	let showThumbnail: Bool // Make space even when thumbnail is nil
 	let read: Bool
 	let starred: Bool
+	var coverage: CoverageSummary? // Wireloom: set when the article’s story has two or more sources
 
 	init(article: Article, showFeedName: TimelineShowFeedName, feedName: String?, byline: String?, iconImage: IconImage?, showIcon: Bool, thumbnail: NSImage?, showThumbnail: Bool) {
 

@@ -20,6 +20,7 @@ final class TimelineTableCellView: NSTableCellView {
 
 	private lazy var iconView = IconView()
 	private let thumbnailView = ThumbnailView()
+	private let coverageLineView = TimelineCoverageLineView() // Wireloom
 
 	private var starView = TimelineTableCellView.imageView(with: Assets.Images.timelineStar, scaling: .scaleNone)
 
@@ -121,6 +122,7 @@ final class TimelineTableCellView: NSTableCellView {
 		// Sized to the image, so the corner radius rounds the image itself. All of the rect until the image arrives.
 		thumbnailView.setFrameIfNotEqual(layoutRects.thumbnailRect.aspectFitRect(for: thumbnailView.image?.size ?? .zero))
 		starView.setFrameIfNotEqual(layoutRects.starRect)
+		coverageLineView.setFrameIfNotEqual(layoutRects.coverageRect)
 	}
 }
 
@@ -184,6 +186,7 @@ private extension TimelineTableCellView {
 		titleView.font = cellAppearance.titleFont
 		summaryView.font = cellAppearance.textFont
 		textView.font = cellAppearance.textOnlyFont
+		coverageLineView.font = TimelineCoverageLineView.font(for: cellAppearance)
 	}
 
 	func addSubviewAtInit(_ view: NSView, hidden: Bool) {
@@ -203,13 +206,14 @@ private extension TimelineTableCellView {
 		addSubviewAtInit(iconView, hidden: true)
 		addSubviewAtInit(thumbnailView, hidden: true)
 		addSubviewAtInit(starView, hidden: true)
+		addSubviewAtInit(coverageLineView, hidden: true)
 
 		makeTextFieldColorsNormal()
 	}
 
 	func updatedLayoutRects() -> TimelineCellLayout {
 
-		return TimelineCellLayout(width: bounds.width, height: bounds.height, cellData: cellData, appearance: cellAppearance)
+		return TimelineCellLayout.layoutIncludingCoverageLine(width: bounds.width, height: bounds.height, cellData: cellData, appearance: cellAppearance)
 	}
 
 	func updateTitleView() {
@@ -326,6 +330,16 @@ private extension TimelineTableCellView {
 		}
 	}
 
+	/// Wireloom: the coverage bar and source count, for an article whose story has two or more sources.
+	func updateCoverageLine() {
+		let coverage = cellData?.coverage
+		if coverageLineView.summary != coverage {
+			coverageLineView.summary = coverage
+			needsLayout = true
+		}
+		showOrHideView(coverageLineView, coverage == nil)
+	}
+
 	func hideView(_ view: NSView) {
 		if !view.isHidden {
 			view.isHidden = true
@@ -356,5 +370,6 @@ private extension TimelineTableCellView {
 		updateStarView()
 		updateIcon()
 		updateThumbnail()
+		updateCoverageLine()
 	}
 }

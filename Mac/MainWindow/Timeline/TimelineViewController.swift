@@ -293,6 +293,7 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 	private struct TimelineRowHeight {
 		let article: Article
 		let showsThumbnail: Bool
+		let showsCoverageLine: Bool // Wireloom
 		let height: CGFloat
 	}
 
@@ -359,6 +360,7 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 			NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineShowFullTitlesDidChange(_:)), name: .timelineShowFullTitlesDidChange, object: nil)
 			NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineFeedNameAndDateAboveTitleDidChange(_:)), name: .timelineFeedNameAndDateAboveTitleDidChange, object: nil)
 			NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineFadeReadArticlesDidChange(_:)), name: .timelineFadeReadArticlesDidChange, object: nil)
+			NotificationCenter.default.addObserver(self, selector: #selector(handleStoriesDidChange(_:)), name: .StoriesDidChange, object: nil)
 			didRegisterForNotifications = true
 		}
 
@@ -864,6 +866,15 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 		fadesReadArticles = AppDefaults.timelineFadeReadArticles
 	}
 
+	/// Wireloom: stories or lean labels changed, so coverage lines may have, and so may the story smart feeds’ articles.
+	@objc func handleStoriesDidChange(_ notification: Notification) {
+		if representedObjects?.contains(where: { SmartFeedsController.shared.isStoryFeed($0) }) ?? false {
+			fetchAndReplacePreservingSelectionAsync()
+		}
+		remeasureRowsWhoseCoverageLineChanged()
+		reloadVisibleCells()
+	}
+
 	@objc func handleTimelineIconSizeDidChange(_ notification: Notification) {
 		updateCellAppearances()
 		rowHeights.removeAll()
@@ -1009,10 +1020,11 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 
 	private func measureRowHeight(for article: Article) {
 		let showThumbnail = articleShowsThumbnail(article)
-		let cellData = TimelineCellData(article: article, showFeedName: showFeedNames, feedName: article.feed?.nameForDisplay, byline: article.byline(), iconImage: nil, showIcon: showIcons, thumbnail: nil, showThumbnail: showThumbnail)
+		var cellData = TimelineCellData(article: article, showFeedName: showFeedNames, feedName: article.feed?.nameForDisplay, byline: article.byline(), iconImage: nil, showIcon: showIcons, thumbnail: nil, showThumbnail: showThumbnail)
+		cellData.coverage = StoryCoverageProvider.shared.timelineSummary(for: article)
 		let appearance: TimelineCellAppearance = showIcons ? cellAppearanceWithIcon : cellAppearance
 		let height = TimelineCellLayout.height(for: rowHeightWidth, cellData: cellData, appearance: appearance)
-		rowHeights[ArticleIdentityKey(article)] = TimelineRowHeight(article: article, showsThumbnail: showThumbnail, height: height)
+		rowHeights[ArticleIdentityKey(article)] = TimelineRowHeight(article: article, showsThumbnail: showThumbnail, showsCoverageLine: cellData.coverage != nil, height: height)
 	}
 
 	private func articleShowsThumbnail(_ article: Article) -> Bool {
@@ -1038,6 +1050,17 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 			}
 		}
 		noteHeightOfRowsKeepingScrollPosition(rows)
+	}
+
+	/// Wireloom: for rows whose coverage line appeared or went away.
+	private func remeasureRowsWhoseCoverageLineChanged() {
+		var rows = IndexSet()
+		for (row, article) in articles.enumerated() {
+			if let rowHeight = rowHeights[ArticleIdentityKey(article)], rowHeight.showsCoverageLine != (StoryCoverageProvider.shared.timelineSummary(for: article) != nil) {
+				rows.insert(row)
+			}
+		}
+		remeasureRowHeights(rows)
 	}
 
 	/// `oldArticles` are the same articles in the same order. A changed article is a new instance.
@@ -1428,7 +1451,9 @@ extension TimelineViewController: NSTableViewDelegate {
 			showThumbnail = true
 			thumbnail = ThumbnailDownloader.shared.thumbnail(url: thumbnailURL, mode: thumbnailMode, feedName: article.feed?.nameForDisplay, articleTitle: article.title)
 		}
-		cell.cellData = TimelineCellData(article: article, showFeedName: showFeedNames, feedName: article.feed?.nameForDisplay, byline: article.byline(), iconImage: iconImage, showIcon: showIcons, thumbnail: thumbnail, showThumbnail: showThumbnail)
+		var cellData = TimelineCellData(article: article, showFeedName: showFeedNames, feedName: article.feed?.nameForDisplay, byline: article.byline(), iconImage: iconImage, showIcon: showIcons, thumbnail: thumbnail, showThumbnail: showThumbnail)
+		cellData.coverage = StoryCoverageProvider.shared.timelineSummary(for: article)
+		cell.cellData = cellData
 	}
 
 	/// Fades the cell views, not the row view, so the selection highlight and separators stay full strength.
