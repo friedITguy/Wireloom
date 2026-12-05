@@ -151,6 +151,12 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 				return
 			}
 
+			// Wireloom: show the Stories smart feed, or a story’s article (Top Stories widget)
+			if urlString.contains(WidgetDeepLink.stories.url.absoluteString) {
+				self.coordinator.handleTopStoriesWidgetLink(context.url)
+				return
+			}
+
 			// Show Unread View or Article
 			if urlString.contains(WidgetDeepLink.unread.url.absoluteString) {
 				guard let comps = URLComponents(string: urlString ) else { return  }

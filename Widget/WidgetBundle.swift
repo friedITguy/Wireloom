@@ -96,5 +96,6 @@ struct NetNewsWireWidgets: WidgetBundle {
 		TodayWidget()
 		StarredWidget()
 		LockScreenSummaryWidget()
+		TopStoriesWidget() // Wireloom: see TopStoriesWidget.swift
 	}
 }
