@@ -1,0 +1,49 @@
+# Known issues
+
+What is unfinished, unverified or limited in Wireloom, gathered from the plan and the code. Update it as items are fixed.
+
+## Not yet verified
+
+- **The iOS app has never been launched**, on a device or the simulator. It builds and passes its unit tests. The iOS lean picker and the iOS Feed Lean Labels screen still await the owner's review.
+- **Clustering quality on real feeds has not been measured.** The thresholds (join 0.25, merge 0.20, embedding weight 0.9) were tuned against a test set of invented headlines (precision 0.95, recall 0.84 to 0.86 there). With 10 real feeds, the pipeline formed stories as expected, but whether those stories are right was only looked at by eye.
+- **Performance on large libraries is unmeasured.** The changes in `StoryPipelinePerformance.md` were reasoned from the code, not timed.
+- **AI summaries** are being built at the time of writing. The user guide, privacy policy and release notes describe them as planned and must be checked against the final code.
+
+## Interface
+
+- **Mac main window column layout.** Reported by the owner during the Phase 4 walkthrough; the polish lead is handling it. Details are with that work.
+- **Order of the Stories list.** The Stories and Coverage Gaps items list each story's *earliest* article, and the article list sorts those articles by their own date. So a story that started two days ago and is still growing sits below newer one-day stories, and its position does not move when new sources join it.
+- The Mac Advanced settings still show NetNewsWire's update controls (release or test builds, check automatically). They do nothing, because updates are off.
+- The Help menu still has upstream items: NetNewsWire's help pages, "How to Support NetNewsWire" and "Add NetNewsWire News Feed". The forum item was removed, because the repository has no Discussions; add it back if Discussions is turned on.
+- The first launch subscribes to the NetNewsWire Blog, as the only default feed.
+
+## Stories and coverage
+
+- Grouping can join two different events whose headlines share many words and names, and can keep one event apart when outlets word it differently. Two articles from the same feed are never compared directly.
+- Articles in different languages are never grouped together. Short articles whose language cannot be told are compared with all languages.
+- Coverage Gaps only reflect the feeds you follow and have labelled. With few feeds on one side, many stories are flagged. Unlabelled feeds count as sources but not toward either side.
+- The Apple sentence embedder (hidden default `StoryEmbedder`, see `HiddenPrefs.md`) is off: its thresholds are untuned, and it turns off most of the faster candidate search.
+- On first launch, only articles already inside the grouping window are grouped, and at most the newest 20,000 of them.
+- Changing the grouping window restarts the story pipeline. A longer window also groups recent articles that were too old for the previous one; a shorter one archives stories that no longer fit.
+
+## Lean labels
+
+- **Labels are not synced between devices**, or to sync services or iCloud. Only OPML export and import carry them. If a sync service removes a feed and adds it back, its label is lost.
+- The starter list is an editorial compilation of about 85 outlets, approved by the owner. It is US-centred, uses one left-right axis, and needs reviewing at least once a year. See `SourceLeanSuggestions.md`.
+- Feeds hosted on a third-party domain (FeedBurner, Substack, a CDN) only get a suggestion through their home page's domain.
+
+## Builds and distribution
+
+- **Free personal team limits**: no iCloud sync, push or iCloud key-value storage; Feedbin, Feedly, Inoreader and reader view hidden; profiles expire after 7 days; 10 App IDs per 7 days; 3 apps per iOS device. Debug builds skip the shared app group, so the share extensions, Safari extension and iOS widget get no data from the app in Debug. See `WireloomLocalBuild.md`.
+- No update feed, no crash report server, no distribution channel chosen. See `Releasing.md`.
+- The version and build numbers are still NetNewsWire's (7.4b1 / 7.4, build 7245).
+- The Xcode project, schemes, test plans and some file names keep their NetNewsWire names, to keep merges from upstream simple.
+- CI (`.github/workflows/ci.yml`) is kept working but has not run on the fork: GitHub Actions must be enabled for the repository, and it assumes upstream's runner image (`macos-26`) and Xcode 26.6.
+
+## Performance and memory
+
+See `StoryPipelinePerformance.md` for detail. In short:
+
+- Stories from the last 30 days, with each article's title and up to 400 characters of text, are kept in memory.
+- Once an hour, maintenance loads every tracked article (up to 30 days of them) from the articles databases to check it still exists.
+- The Stories and Coverage Gaps unread counts load the lead article of every story, for each account, whenever stories change.
