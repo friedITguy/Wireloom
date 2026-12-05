@@ -78,7 +78,10 @@ run_xcodebuild_stage() {
 
 	section "$name"
 	echo "Running $name tests (full log: .verify/$name.log) ..."
-	xcodebuild "$@" -resultBundlePath "$bundle" test > "$log" 2>&1
+	# Build into the script's own DerivedData. These builds are unsigned, and sharing
+	# Xcode's default DerivedData leaves an unsigned test bundle inside the app, which
+	# then makes a signed Run from Xcode fail at CodeSign.
+	xcodebuild "$@" -derivedDataPath "$out_dir/DerivedData" -resultBundlePath "$bundle" test > "$log" 2>&1
 	local status=$?
 
 	local warning_status=0
