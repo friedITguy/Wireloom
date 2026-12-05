@@ -47,6 +47,10 @@
 		5704E5000000000000000B03 /* StoriesDatabase in Embed Frameworks */ = {isa = PBXBuildFile; productRef = 5704E5000000000000000B01 /* StoriesDatabase */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		5704E5000000000000000B05 /* StoriesDatabase in Frameworks */ = {isa = PBXBuildFile; productRef = 5704E5000000000000000B04 /* StoriesDatabase */; };
 		5704E5000000000000000B06 /* StoriesDatabase in Embed Frameworks */ = {isa = PBXBuildFile; productRef = 5704E5000000000000000B04 /* StoriesDatabase */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		5704E5000000000000000C02 /* StorySummarizer in Frameworks */ = {isa = PBXBuildFile; productRef = 5704E5000000000000000C01 /* StorySummarizer */; };
+		5704E5000000000000000C03 /* StorySummarizer in Embed Frameworks */ = {isa = PBXBuildFile; productRef = 5704E5000000000000000C01 /* StorySummarizer */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		5704E5000000000000000C05 /* StorySummarizer in Frameworks */ = {isa = PBXBuildFile; productRef = 5704E5000000000000000C04 /* StorySummarizer */; };
+		5704E5000000000000000C06 /* StorySummarizer in Embed Frameworks */ = {isa = PBXBuildFile; productRef = 5704E5000000000000000C04 /* StorySummarizer */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		840958632201629A002C1579 /* Subscribe to Feed.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6581C73320CED60000F4AD34 /* Subscribe to Feed.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		8424B3182DB73D4C0053AA11 /* RSParser in Frameworks */ = {isa = PBXBuildFile; productRef = 8424B3172DB73D4C0053AA11 /* RSParser */; };
 		8424B3192DB73D4C0053AA11 /* RSParser in Embed Frameworks */ = {isa = PBXBuildFile; productRef = 8424B3172DB73D4C0053AA11 /* RSParser */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
@@ -239,6 +243,7 @@
 				9A5936FF2B764C899D29080B /* ErrorLog in Embed Frameworks */,
 				5704E5000000000000000A06 /* StoryKit in Embed Frameworks */,
 				5704E5000000000000000B06 /* StoriesDatabase in Embed Frameworks */,
+				5704E5000000000000000C06 /* StorySummarizer in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -277,6 +282,7 @@
 				BE939B018E9B4B13850AA286 /* ErrorLog in Embed Frameworks */,
 				5704E5000000000000000A03 /* StoryKit in Embed Frameworks */,
 				5704E5000000000000000B03 /* StoriesDatabase in Embed Frameworks */,
+				5704E5000000000000000C03 /* StorySummarizer in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -542,6 +548,7 @@
 				513F327A2593EE6F0003048F /* SyncDatabase in Frameworks */,
 				5704E5000000000000000A05 /* StoryKit in Frameworks */,
 				5704E5000000000000000B05 /* StoriesDatabase in Frameworks */,
+				5704E5000000000000000C05 /* StorySummarizer in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -569,6 +576,7 @@
 				519CA8E525841DB700EB079A /* CrashReporter in Frameworks */,
 				5704E5000000000000000A02 /* StoryKit in Frameworks */,
 				5704E5000000000000000B02 /* StoriesDatabase in Frameworks */,
+				5704E5000000000000000C02 /* StorySummarizer in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -802,6 +810,7 @@
 				84EE434A2DB8A44C009D3A8D /* RSDatabase */,
 				5704E5000000000000000A04 /* StoryKit */,
 				5704E5000000000000000B04 /* StoriesDatabase */,
+				5704E5000000000000000C04 /* StorySummarizer */,
 			);
 			productName = "NetNewsWire-iOS";
 			productReference = 840D617C2029031C009BC708 /* Wireloom.app */;
@@ -852,6 +861,7 @@
 				84EE43472DB8A441009D3A8D /* RSDatabase */,
 				5704E5000000000000000A01 /* StoryKit */,
 				5704E5000000000000000B01 /* StoriesDatabase */,
+				5704E5000000000000000C01 /* StorySummarizer */,
 			);
 			productName = NetNewsWire;
 			productReference = 849C64601ED37A5D003D8FC0 /* Wireloom.app */;
@@ -1610,6 +1620,14 @@
 		5704E5000000000000000B04 /* StoriesDatabase */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = StoriesDatabase;
+		};
+		5704E5000000000000000C01 /* StorySummarizer */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = StorySummarizer;
+		};
+		5704E5000000000000000C04 /* StorySummarizer */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = StorySummarizer;
 		};
 		8424B3172DB73D4C0053AA11 /* RSParser */ = {
 			isa = XCSwiftPackageProductDependency;

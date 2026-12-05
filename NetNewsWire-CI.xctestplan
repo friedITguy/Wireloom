@@ -117,6 +117,13 @@
         "identifier" : "StoriesDatabaseTests",
         "name" : "StoriesDatabaseTests"
       }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:Modules\/StorySummarizer",
+        "identifier" : "StorySummarizerTests",
+        "name" : "StorySummarizerTests"
+      }
     }
   ],
   "version" : 1
