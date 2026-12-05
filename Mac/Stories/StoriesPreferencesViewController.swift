@@ -17,6 +17,8 @@ final class StoriesPreferencesViewController: NSViewController {
 	private let sensitivityPopUpButton = NSPopUpButton(frame: NSRect.zero, pullsDown: false)
 	private let sensitivityExplanationLabel = StoriesPreferencesViewController.explanationLabel("")
 	private var feedLeanLabelsSheetController: NSViewController?
+	private let showStoriesCheckbox = NSButton(checkboxWithTitle: NSLocalizedString("Show Stories", comment: "Setting that shows the Stories smart feed in the sidebar"), target: nil, action: nil)
+	private let showCoverageGapsCheckbox = NSButton(checkboxWithTitle: NSLocalizedString("Show Coverage Gaps", comment: "Setting that shows the Coverage Gaps smart feed in the sidebar"), target: nil, action: nil)
 
 	private static let margin: CGFloat = 20.0
 	private static let explanationWidth: CGFloat = 320.0
@@ -56,6 +58,16 @@ final class StoriesPreferencesViewController: NSViewController {
 		// More room above each setting than between a setting and its explanation.
 		gridView.row(at: 2).topPadding = 12.0
 		gridView.row(at: 4).topPadding = 12.0
+
+		// Show or hide the two smart feeds in the sidebar.
+		let sidebarLabel = Self.rowLabel(NSLocalizedString("Sidebar:", comment: "Stories preferences: label of the checkboxes that show the Stories and Coverage Gaps smart feeds"))
+		showStoriesCheckbox.target = self
+		showStoriesCheckbox.action = #selector(showStoriesFeedChanged(_:))
+		showCoverageGapsCheckbox.target = self
+		showCoverageGapsCheckbox.action = #selector(showCoverageGapsFeedChanged(_:))
+		let sidebarRow = gridView.addRow(with: [sidebarLabel, showStoriesCheckbox])
+		sidebarRow.topPadding = 12.0
+		_ = gridView.addRow(with: [NSGridCell.emptyContentView, showCoverageGapsCheckbox])
 
 		let containerView = NSView()
 		containerView.addSubview(gridView)
@@ -101,6 +113,14 @@ final class StoriesPreferencesViewController: NSViewController {
 		updateUI()
 	}
 
+	@objc func showStoriesFeedChanged(_ sender: Any?) {
+		StorySettings.showStoriesFeed = showStoriesCheckbox.state == .on
+	}
+
+	@objc func showCoverageGapsFeedChanged(_ sender: Any?) {
+		StorySettings.showCoverageGapsFeed = showCoverageGapsCheckbox.state == .on
+	}
+
 	@objc func showFeedLeanLabels(_ sender: Any?) {
 		guard feedLeanLabelsSheetController == nil else {
 			return
@@ -142,6 +162,8 @@ private extension StoriesPreferencesViewController {
 			sensitivityPopUpButton.selectItem(at: sensitivityIndex)
 		}
 		sensitivityExplanationLabel.stringValue = sensitivity.explanation
+		showStoriesCheckbox.state = StorySettings.showStoriesFeed ? .on : .off
+		showCoverageGapsCheckbox.state = StorySettings.showCoverageGapsFeed ? .on : .off
 	}
 
 	func dismissFeedLeanLabels() {
