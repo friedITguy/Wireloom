@@ -4,6 +4,39 @@
     "" : {
 
     },
+    "Confirm lean label for %@" : {
+      "comment" : "Accessibility: the button that confirms one feed’s suggested lean label; %@ is the feed’s name"
+    },
+    "Lean label for %@" : {
+      "comment" : "Accessibility: the menu that sets one feed’s lean label; %@ is the feed’s name"
+    },
+    "Show Stories" : {
+      "comment" : "Setting that shows the Stories smart feed in the sidebar"
+    },
+    "Show Coverage Gaps" : {
+      "comment" : "Setting that shows the Coverage Gaps smart feed in the sidebar"
+    },
+    "Sidebar:" : {
+      "comment" : "Stories preferences: label of the checkboxes that show the Stories and Coverage Gaps smart feeds"
+    },
+    "How Stories Work" : {
+      "comment" : "Stories settings: button that shows the introduction again"
+    },
+    "Welcome to Wireloom" : {
+      "comment" : "Title of the introduction shown the first time the app runs"
+    },
+    "Lean Labels" : {
+      "comment" : "Introduction: title of the part that explains lean labels"
+    },
+    "When several of your feeds report the same event, Wireloom groups their articles into one story. The article list shows how many sources cover it, and each article has a Coverage section that lists the others." : {
+      "comment" : "Introduction: explains stories"
+    },
+    "A feed can carry a label from Left to Right. Wireloom suggests labels for some well-known outlets, but they are only suggestions. You decide: confirm, change or clear any label." : {
+      "comment" : "Introduction: explains lean labels"
+    },
+    "A coverage gap is a story that your feeds on one side have covered and your feeds on the other side have not. Wireloom flags these stories and lists them under Coverage Gaps." : {
+      "comment" : "Introduction: explains coverage gaps"
+    },
     "%@ · %lld" : {
       "comment" : "Heading of a coverage column: the side and its number of sources, such as “Left · 2”"
     },
