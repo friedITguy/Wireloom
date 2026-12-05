@@ -59,6 +59,7 @@ final class TimelineTableCellView: NSTableCellView {
 		didSet {
 			unreadIndicatorView.isEmphasized = isEmphasized
 			updateStarView()
+			updateCoverageLineBackgroundStyle()
 		}
 	}
 
@@ -66,6 +67,7 @@ final class TimelineTableCellView: NSTableCellView {
 		didSet {
 			unreadIndicatorView.isSelected = isSelected
 			updateStarView()
+			updateCoverageLineBackgroundStyle()
 		}
 	}
 
@@ -338,6 +340,11 @@ private extension TimelineTableCellView {
 			needsLayout = true
 		}
 		showOrHideView(coverageLineView, coverage == nil)
+	}
+
+	/// Wireloom: the coverage line’s text and bar follow the row’s selection.
+	func updateCoverageLineBackgroundStyle() {
+		coverageLineView.backgroundStyle = (isSelected && isEmphasized) ? .emphasized : .normal
 	}
 
 	func hideView(_ view: NSView) {

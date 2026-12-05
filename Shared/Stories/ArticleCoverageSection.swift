@@ -56,10 +56,10 @@ import StoryKit
 	/// The section's HTML for an article, or an empty string when the
 	/// article's story has fewer than two sources.
 	static func html(for article: Article) -> String {
-		guard let content = content(for: article) else {
+		guard let coverageContent = content(for: article) else {
 			return ""
 		}
-		return html(for: content)
+		return html(for: coverageContent)
 	}
 
 	/// JavaScript that brings the Coverage section of an already loaded
@@ -130,11 +130,11 @@ import StoryKit
 
 	/// The article a coverage link opens, or nil when it is gone.
 	static func article(forLink url: URL) -> Article? {
-		guard let articleKey = articleKey(forLink: url), let account = AccountManager.shared.existingAccount(accountID: articleKey.accountID) else {
+		guard let linkedArticleKey = articleKey(forLink: url), let account = AccountManager.shared.existingAccount(accountID: linkedArticleKey.accountID) else {
 			return nil
 		}
-		let articles = account.fetchArticles(.articleIDs([articleKey.articleID]))
-		return articles.first { $0.articleID == articleKey.articleID }
+		let articles = account.fetchArticles(.articleIDs([linkedArticleKey.articleID]))
+		return articles.first { $0.articleID == linkedArticleKey.articleID }
 	}
 
 	// MARK: - Content

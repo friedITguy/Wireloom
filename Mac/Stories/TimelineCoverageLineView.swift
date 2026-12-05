@@ -28,8 +28,8 @@ final class TimelineCoverageLineView: NSView {
 		}
 	}
 
-	/// NSTableCellView passes its background style to subviews that have this
-	/// property, which is how the line follows the row's selection.
+	/// The cell sets this from the row's selection. NSTableCellView also
+	/// passes its own background style to subviews that have this property.
 	@objc var backgroundStyle: NSView.BackgroundStyle = .normal {
 		didSet {
 			countLabel.cell?.backgroundStyle = backgroundStyle

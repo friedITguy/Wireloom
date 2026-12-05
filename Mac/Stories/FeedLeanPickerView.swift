@@ -27,7 +27,7 @@ final class FeedLeanPickerView: NSView {
 	private let confirmButton = NSButton(title: NSLocalizedString("Confirm", comment: "Button that confirms a suggested lean label"), target: nil, action: nil)
 	private let clearButton = NSButton(title: NSLocalizedString("Clear", comment: "Button that removes a feed’s lean label"), target: nil, action: nil)
 
-	private static let segmentPadding: CGFloat = 14.0
+	private static let segmentPadding: CGFloat = 12.0
 	private static let verticalSpacing: CGFloat = 6.0
 
 	override init(frame frameRect: NSRect) {
@@ -95,6 +95,8 @@ private extension FeedLeanPickerView {
 			segmentWidths.append(segmentWidth)
 		}
 		suggestionOutlineView.segmentWidths = segmentWidths
+		// The inspector widens to fit the control, rather than the control being squeezed.
+		segmentedControl.setContentCompressionResistancePriority(.required, for: .horizontal)
 
 		statusLabel.font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
 		statusLabel.textColor = NSColor.secondaryLabelColor
@@ -138,7 +140,7 @@ private extension FeedLeanPickerView {
 	}
 
 	func updateUI() {
-		let state = feed?.leanState ?? .none
+		let state = feed?.leanState ?? FeedLeanState.none
 		let hasFeed = feed != nil
 
 		switch state {
