@@ -38,6 +38,13 @@ enum DatabaseKey {
 	static let embedderIdentifier = "embedderIdentifier"
 	static let features = "features"
 
+	// summaries
+	static let articleKeysHash = "articleKeysHash"
+	static let articleKeys = "articleKeys"
+	static let modelIdentifier = "modelIdentifier"
+	static let summary = "summary"
+	static let dateCreated = "dateCreated"
+
 	// storiesMetadata
 	static let key = "key"
 	static let value = "value"
