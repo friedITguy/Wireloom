@@ -71,9 +71,6 @@ struct SettingsView: View {
 					actionRow(.help) {
 						openHelpURL(HelpURL.helpHome.rawValue)
 					}
-					actionRow(.forum) {
-						openHelpURL(HelpURL.discourse.rawValue)
-					}
 					actionRow(.themesGallery) {
 						openHelpURL(HelpURL.themesGallery.rawValue)
 					}
