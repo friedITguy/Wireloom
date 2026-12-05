@@ -13,6 +13,8 @@ enum HelpURL: String {
 	// Wireloom: help pages and the themes gallery are NetNewsWire’s, which still
 	// describe the features Wireloom shares with it. Supporting NetNewsWire is
 	// deliberately left pointing upstream. Everything else is Wireloom’s own.
+	// `discourse` is not shown in the Help menu or iOS Settings, because the
+	// repository has no Discussions yet; add the menu item and row back when it does.
 	case helpHome = "https://netnewswire.com/help/"
 	case website = "https://github.com/friedITguy/Wireloom#readme"
 	case releaseNotes = "https://github.com/friedITguy/Wireloom/releases/"
