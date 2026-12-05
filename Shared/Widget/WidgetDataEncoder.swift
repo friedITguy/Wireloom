@@ -128,6 +128,12 @@ import Account
 				Self.logger.debug("WidgetDataEncoder: Reloading Starred widget")
 			}
 
+			// Wireloom
+			if existingData.topStories != newData.topStories || existingData.totalStoryCount != newData.totalStoryCount {
+				WidgetCenter.shared.reloadTimelines(ofKind: TopStoriesWidgetData.widgetKind)
+				Self.logger.debug("WidgetDataEncoder: Reloading Top Stories widget")
+			}
+
 			if shouldRefreshSummary {
 				WidgetCenter.shared.reloadTimelines(ofKind: "io.avlsys.Wireloom.LockScreenSummaryWidget")
 				Self.logger.debug("WidgetDataEncoder: Reloading Summary widget")
@@ -161,7 +167,9 @@ import Account
 									starredArticles: starredArticles,
 									todayArticles: todayArticles,
 									lastUpdateTime: Date.now,
-									unreadCountDisplay: AppDefaults.unreadCountDisplay)
+									unreadCountDisplay: AppDefaults.unreadCountDisplay,
+									topStories: TopStoriesWidgetData.stories(limit: fetchLimit), // Wireloom
+									totalStoryCount: TopStoriesWidgetData.totalStoryCount)
 
 		return latestData
 	}

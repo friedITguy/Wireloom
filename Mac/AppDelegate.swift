@@ -279,6 +279,7 @@ let appName = "Wireloom"
 		#endif
 
 		addStoryCountsDebugMenuItem()
+		prepareStoryIntroduction(window: mainWindowController?.window) // Wireloom: the first-run introduction
 		if !AppDefaults.showDebugMenu {
 			debugMenuItem.menu?.removeItem(debugMenuItem)
 		}

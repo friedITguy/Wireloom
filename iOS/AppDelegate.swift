@@ -100,6 +100,7 @@ import Images
 
 		ArticleThemesManager.shared.start()
 		NetworkMonitor.shared.start()
+		StoryIntroductionPresenter.shared.start() // Wireloom: the first-run introduction
 
 #if !SKIP_APP_GROUP_ACCESS
 		ExtensionContainersFile.shared.start()

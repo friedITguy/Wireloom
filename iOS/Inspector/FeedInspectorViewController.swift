@@ -139,7 +139,7 @@ extension FeedInspectorViewController {
 	override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
 		let numberOfRows = super.tableView(tableView, numberOfRowsInSection: shift(section))
 		// Wireloom: the Lean row, added in code, is last in its section. See FeedInspectorViewController+Lean.swift.
-		return section == Self.leanRowSection ? numberOfRows + 1 : numberOfRows
+		return section == Self.leanRowSection ? numberOfRows + leanRowCount : numberOfRows
 	}
 
 	override func tableView(_ tableView: UITableView, heightForHeaderInSection section: Int) -> CGFloat {

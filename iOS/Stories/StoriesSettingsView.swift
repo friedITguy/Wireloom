@@ -19,6 +19,7 @@ struct StoriesSettingsView: View {
 	@State private var apiKey = StorySummaryAPIKey.current ?? ""
 	@State private var summaryModel = StorySummarySettings.model
 	@State private var apiKeyErrorMessage: String?
+	@State private var isShowingIntroduction = false
 
 	var body: some View {
 		List {
@@ -26,6 +27,7 @@ struct StoriesSettingsView: View {
 			sensitivitySection
 			leanLabelsSection
 			summariesSection
+			introductionSection
 		}
 		.settingsAccentTint()
 		.onDisappear {
@@ -84,6 +86,20 @@ private extension StoriesSettingsView {
 			}
 		} footer: {
 			Text("See every feed’s lean label, confirm the ones Wireloom suggested, and change or clear any of them.", comment: "Stories preferences: explains the Label Feeds button")
+		}
+	}
+
+	/// Opens the introduction that was shown at first launch.
+	var introductionSection: some View {
+		Section {
+			Button {
+				isShowingIntroduction = true
+			} label: {
+				Text("How Stories Work", comment: "Stories settings: button that shows the introduction again")
+			}
+			.sheet(isPresented: $isShowingIntroduction) {
+				StoryIntroductionScreen()
+			}
 		}
 	}
 

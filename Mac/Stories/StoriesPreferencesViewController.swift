@@ -22,6 +22,8 @@ final class StoriesPreferencesViewController: NSViewController {
 	private let apiKeyField = NSSecureTextField(frame: NSRect.zero)
 	private let modelPopUpButton = NSPopUpButton(frame: NSRect.zero, pullsDown: false)
 	private var feedLeanLabelsSheetController: NSViewController?
+	private let showStoriesCheckbox = NSButton(checkboxWithTitle: NSLocalizedString("Show Stories", comment: "Setting that shows the Stories smart feed in the sidebar"), target: nil, action: nil)
+	private let showCoverageGapsCheckbox = NSButton(checkboxWithTitle: NSLocalizedString("Show Coverage Gaps", comment: "Setting that shows the Coverage Gaps smart feed in the sidebar"), target: nil, action: nil)
 
 	private static let margin: CGFloat = 20.0
 	private static let explanationWidth: CGFloat = 320.0
@@ -37,10 +39,12 @@ final class StoriesPreferencesViewController: NSViewController {
 		let leanLabelsExplanationLabel = Self.explanationLabel(NSLocalizedString("See every feed’s lean label, confirm the ones Wireloom suggested, and change or clear any of them.", comment: "Stories preferences: explains the Label Feeds button"))
 
 		windowPopUpButton.addItems(withTitles: StoryClusteringWindow.allCases.map { $0.name })
+		windowPopUpButton.setAccessibilityLabel(windowLabel.stringValue)
 		windowPopUpButton.target = self
 		windowPopUpButton.action = #selector(clusteringWindowChanged(_:))
 
 		sensitivityPopUpButton.addItems(withTitles: CoverageGapSensitivity.allCases.map { $0.name })
+		sensitivityPopUpButton.setAccessibilityLabel(sensitivityLabel.stringValue)
 		sensitivityPopUpButton.target = self
 		sensitivityPopUpButton.action = #selector(sensitivityChanged(_:))
 
@@ -89,6 +93,16 @@ final class StoriesPreferencesViewController: NSViewController {
 		gridView.row(at: 6).topPadding = 12.0
 		gridView.row(at: 8).topPadding = 6.0
 		gridView.row(at: 9).topPadding = 6.0
+
+		// Show or hide the two smart feeds in the sidebar.
+		let sidebarLabel = Self.rowLabel(NSLocalizedString("Sidebar:", comment: "Stories preferences: label of the checkboxes that show the Stories and Coverage Gaps smart feeds"))
+		showStoriesCheckbox.target = self
+		showStoriesCheckbox.action = #selector(showStoriesFeedChanged(_:))
+		showCoverageGapsCheckbox.target = self
+		showCoverageGapsCheckbox.action = #selector(showCoverageGapsFeedChanged(_:))
+		let sidebarRow = gridView.addRow(with: [sidebarLabel, showStoriesCheckbox])
+		sidebarRow.topPadding = 12.0
+		_ = gridView.addRow(with: [NSGridCell.emptyContentView, showCoverageGapsCheckbox])
 
 		let containerView = NSView()
 		containerView.addSubview(gridView)
@@ -155,6 +169,14 @@ final class StoriesPreferencesViewController: NSViewController {
 		StorySummarySettings.model = models[selectedIndex]
 	}
 
+	@objc func showStoriesFeedChanged(_ sender: Any?) {
+		StorySettings.showStoriesFeed = showStoriesCheckbox.state == .on
+	}
+
+	@objc func showCoverageGapsFeedChanged(_ sender: Any?) {
+		StorySettings.showCoverageGapsFeed = showCoverageGapsCheckbox.state == .on
+	}
+
 	@objc func showFeedLeanLabels(_ sender: Any?) {
 		guard feedLeanLabelsSheetController == nil else {
 			return
@@ -196,6 +218,9 @@ private extension StoriesPreferencesViewController {
 			sensitivityPopUpButton.selectItem(at: sensitivityIndex)
 		}
 		sensitivityExplanationLabel.stringValue = sensitivity.explanation
+		sensitivityPopUpButton.setAccessibilityHelp(sensitivity.explanation)
+		showStoriesCheckbox.state = StorySettings.showStoriesFeed ? .on : .off
+		showCoverageGapsCheckbox.state = StorySettings.showCoverageGapsFeed ? .on : .off
 
 		summariesCheckbox.state = StorySummarySettings.isEnabled ? .on : .off
 		apiKeyField.stringValue = StorySummaryAPIKey.current ?? ""
@@ -216,7 +241,8 @@ private extension StoriesPreferencesViewController {
 // MARK: - FeedLeanLabelsSheetView
 
 /// The shared Feed Lean Labels list, with a title and a Done button for the sheet.
-private struct FeedLeanLabelsSheetView: View {
+/// Also shown from the introduction. See StoryIntroductionSheet.swift.
+struct FeedLeanLabelsSheetView: View {
 
 	let done: () -> Void
 

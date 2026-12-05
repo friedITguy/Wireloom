@@ -1231,6 +1231,11 @@ struct SidebarItemNode: Hashable, Sendable {
 		selectSmartFeed(SmartFeedsController.shared.starredFeed, completion: completion)
 	}
 
+	/// Wireloom: for the Top Stories widget.
+	func selectStoriesFeed(completion: (() -> Void)? = nil) {
+		selectSmartFeed(SmartFeedsController.shared.storiesFeed, completion: completion)
+	}
+
 	/// Does nothing when the smart feed is hidden, since it isn’t in the sidebar to select.
 	private func selectSmartFeed(_ smartFeed: SidebarItem, completion: (() -> Void)?) {
 		guard SmartFeedsController.shared.isShown(smartFeed) else {
@@ -2551,7 +2556,7 @@ private extension SceneCoordinator {
 	}
 
 	func replaceArticles(with unsortedArticles: Set<Article>, animated: Bool) {
-		let sortedArticles = Array(unsortedArticles).sortedByDate(sortDirection, groupByFeed: groupByFeed)
+		let sortedArticles = StoryTimelineOrdering.sorted(Array(unsortedArticles), direction: sortDirection, groupByFeed: groupByFeed, timelineFeed: timelineFeed) // Wireloom: the story smart feeds are ordered by latest activity
 		replaceArticles(with: sortedArticles, animated: animated)
 	}
 

@@ -35,8 +35,12 @@ import Account
 		if AppDefaults.showStarredFeed {
 			feeds.append(starredFeed)
 		}
-		feeds.append(storiesFeed)
-		feeds.append(coverageGapsFeed)
+		if StorySettings.showStoriesFeed {
+			feeds.append(storiesFeed)
+		}
+		if StorySettings.showCoverageGapsFeed {
+			feeds.append(coverageGapsFeed)
+		}
 		return feeds
 	}
 
