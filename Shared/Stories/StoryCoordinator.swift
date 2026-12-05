@@ -36,7 +36,7 @@ struct StoryCounts: Sendable, Hashable {
 
 	/// The axis coverage is measured on.
 	let axis = LeanAxis.political5
-	/// The coverage gap rule. Settings can change it in a later phase.
+	/// The coverage gap rule. `StorySettings.coverageGapSensitivity` sets it.
 	var coverageGapDetector = CoverageGapDetector() {
 		didSet {
 			postStoriesDidChange()
@@ -46,7 +46,14 @@ struct StoryCounts: Sendable, Hashable {
 	/// Every story the pipeline knows about, newest activity first.
 	private(set) var snapshot = StoriesSnapshot.empty
 
+	/// Goes up whenever stories, labels or the coverage gap rule change, so
+	/// callers can tell whether what they cached is still current.
+	private(set) var revision = 0
+
 	private var isActive = false
+	private var isStarting = false
+	private var activeFlushCount = 0
+	private var needsProcessorRestart = false
 	private var processor: StoryProcessor?
 	private let suggestions = SourceLeanSuggestions.bundled()
 	private var pendingInputs = [ArticleKey: StoryArticleInput]()
@@ -72,6 +79,7 @@ struct StoryCounts: Sendable, Hashable {
 			return
 		}
 		isActive = true
+		coverageGapDetector = CoverageGapDetector(configuration: StorySettings.coverageGapSensitivity.configuration)
 
 		// Unit tests host the app; keep the pipeline and its database out of them.
 		guard !Platform.isRunningUnitTests else {
@@ -79,10 +87,9 @@ struct StoryCounts: Sendable, Hashable {
 		}
 
 		let databasePath = AppConfig.dataFolder.appendingPathComponent(Self.databaseFileName).path
-		let embedderChoice = StoryEmbedderChoice.current
-		let processor = StoryProcessor(database: StoriesDatabase(databasePath: databasePath), configuration: embedderChoice.configuration, embedder: embedderChoice.makeEmbedder())
+		let processor = makeProcessor(database: StoriesDatabase(databasePath: databasePath))
 		self.processor = processor
-		Self.logger.info("StoryCoordinator: starting with embedder \(embedderChoice.rawValue, privacy: .public)")
+		Self.logger.info("StoryCoordinator: starting with embedder \(StoryEmbedderChoice.current.rawValue, privacy: .public)")
 
 		NotificationCenter.default.addObserver(self, selector: #selector(accountDidDownloadArticles(_:)), name: .AccountDidDownloadArticles, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(accountRefreshDidFinish(_:)), name: .AccountRefreshDidFinish, object: nil)
@@ -93,12 +100,23 @@ struct StoryCounts: Sendable, Hashable {
 
 		suggestions?.applySuggestedLabels(to: allFeeds())
 
+		isStarting = true
 		Task {
 			let restored = await processor.start()
 			self.update(restored)
 			await self.backfillIfNeeded(processor)
+			self.isStarting = false
 			await self.performMaintenance()
 		}
+	}
+
+	// MARK: - Settings
+
+	/// Call when `StorySettings.clusteringWindow` changes. Recent articles are
+	/// regrouped with the new window as soon as the pipeline is idle.
+	func clusteringWindowDidChange() {
+		needsProcessorRestart = true
+		restartProcessorIfIdle()
 	}
 
 	// MARK: - Stories
@@ -236,6 +254,42 @@ private extension StoryCoordinator {
 		return StoryArticleInput(article: article, sourceID: Self.sourceID(for: feed))
 	}
 
+	/// A processor with the current embedder and the clustering window from settings.
+	func makeProcessor(database: StoriesDatabase) -> StoryProcessor {
+		let embedderChoice = StoryEmbedderChoice.current
+		var configuration = embedderChoice.configuration
+		configuration.window = StorySettings.clusteringWindow.timeInterval
+		return StoryProcessor(database: database, configuration: configuration, embedder: embedderChoice.makeEmbedder())
+	}
+
+	/// Replaces the processor with one that uses the current settings, once
+	/// nothing is using the old one. The stories database is kept: the new
+	/// processor restores from it, and sorts stories into active and archived
+	/// by the new window.
+	func restartProcessorIfIdle() {
+		guard needsProcessorRestart, let currentProcessor = processor, !isStarting, activeFlushCount == 0, !isMaintenanceRunning else {
+			return
+		}
+		needsProcessorRestart = false
+
+		let newProcessor = makeProcessor(database: currentProcessor.database)
+		let isWindowLonger = newProcessor.configuration.window > currentProcessor.configuration.window
+		processor = newProcessor
+		Self.logger.info("StoryCoordinator: restarting with a window of \(newProcessor.configuration.window, privacy: .public) seconds")
+
+		isStarting = true
+		Task {
+			let restored = await newProcessor.start()
+			self.update(restored)
+			if isWindowLonger {
+				// Articles that were too old for the previous window can join stories now.
+				await self.backfill(newProcessor)
+			}
+			self.isStarting = false
+			await self.performMaintenance()
+		}
+	}
+
 	func windowStart(now: Date = Date()) -> Date? {
 		guard let processor else {
 			return nil
@@ -275,10 +329,13 @@ private extension StoryCoordinator {
 		let inputs = Array(pendingInputs.values)
 		pendingInputs.removeAll()
 
+		activeFlushCount += 1
 		let now = Date()
 		let members = await StoryMemberFactory.members(for: inputs, now: now)
 		let updated = await processor.add(members, now: now)
 		update(updated)
+		activeFlushCount -= 1
+		restartProcessorIfIdle()
 	}
 
 	/// On the first launch with stories, clusters the articles already
@@ -288,6 +345,12 @@ private extension StoryCoordinator {
 		guard await processor.database.metadataString(forKey: Self.backfillMetadataKey) == nil else {
 			return
 		}
+		await backfill(processor)
+	}
+
+	/// Clusters the downloaded articles that are inside the window. Articles
+	/// already in a story are ignored by the processor.
+	func backfill(_ processor: StoryProcessor) async {
 		let now = Date()
 		let windowStart = now.addingTimeInterval(-processor.configuration.window)
 
@@ -332,6 +395,7 @@ private extension StoryCoordinator {
 		update(pruned)
 
 		isMaintenanceRunning = false
+		restartProcessorIfIdle()
 	}
 
 	/// Tracked articles that were deleted, whose feed is no longer
@@ -386,6 +450,7 @@ private extension StoryCoordinator {
 
 	/// Coalesces bursts, such as suggestions applied to every feed at launch, into one notification.
 	func postStoriesDidChange() {
+		revision += 1
 		guard !isStoriesDidChangePending else {
 			return
 		}
