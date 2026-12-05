@@ -99,6 +99,7 @@ final class WebViewController: UIViewController {
 		NotificationCenter.default.addObserver(self, selector: #selector(currentArticleThemeDidChangeNotification(_:)), name: .CurrentArticleThemeDidChangeNotification, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleSceneDidEnterBackground(_:)), name: UIScene.didEnterBackgroundNotification, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleUserDefaultsDidChange(_:)), name: UserDefaults.didChangeNotification, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleStoriesDidChange(_:)), name: .StoriesDidChange, object: nil)
 
 		// Configure the tap zones
 		configureTopShowBarsView()
@@ -166,6 +167,14 @@ final class WebViewController: UIViewController {
 
 	@objc func currentArticleThemeDidChangeNotification(_ note: Notification) {
 		loadWebView()
+	}
+
+	/// Wireloom: brings the article’s Coverage section up to date without reloading the page.
+	@objc func handleStoriesDidChange(_ note: Notification) {
+		guard let article, let script = ArticleCoverageSection.updateScript(for: article) else {
+			return
+		}
+		webView?.evaluateJavaScript(script)
 	}
 
 	@objc nonisolated func handleUserDefaultsDidChange(_ note: Notification) {
@@ -514,6 +523,12 @@ extension WebViewController: WKNavigationDelegate {
 			// targeting the media source. The tap already operates the control — don’t open a browser.
 			// <https://github.com/Ranchero-Software/NetNewsWire/issues/3788>
 			if mediaSourceURLs.contains(url.absoluteString) {
+				decisionHandler(.cancel, preferences)
+				return
+			}
+
+			// Wireloom: a link in the Coverage section opens its article in the app.
+			if showArticleForCoverageLink(url) {
 				decisionHandler(.cancel, preferences)
 				return
 			}

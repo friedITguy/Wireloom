@@ -163,6 +163,19 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 		currentTimelineViewController?.goToDeepLink(for: articlePathUserInfo)
 	}
 
+	/// Wireloom: shows an article chosen in the article view’s Coverage section.
+	/// It is selected where it is when the timeline already lists it; otherwise its feed is selected first.
+	func showArticle(withPath articlePathUserInfo: [AnyHashable: Any]) {
+		let accountID = articlePathUserInfo[ArticlePathKey.accountID] as? String
+		let articleID = articlePathUserInfo[ArticlePathKey.articleID] as? String
+		if let currentTimelineViewController, currentTimelineViewController.articles.contains(where: { $0.accountID == accountID && $0.articleID == articleID }) {
+			currentTimelineViewController.goToDeepLink(for: articlePathUserInfo)
+			return
+		}
+		sidebarViewController?.deepLinkRevealAndSelect(for: articlePathUserInfo)
+		currentTimelineViewController?.goToDeepLink(for: articlePathUserInfo)
+	}
+
 	func saveStateToUserDefaults() {
 		let state = savableState()
 		Self.logger.debug("MainWindowController: Saving state to UserDefaults: \(state)")

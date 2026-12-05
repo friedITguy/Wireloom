@@ -51,6 +51,7 @@ import Images
 	private let body: String
 	private let baseURL: URL?
 	private let routesThumbnailImages: Bool
+	private let includesCoverage: Bool // Wireloom
 
 	private static let primaryMediaKey = "primary_media"
 	private static let primaryMediaMacro = "[[primary_media]]"
@@ -120,11 +121,12 @@ import Images
 		return formatter
 	}()
 
-	private init(article: Article?, extractedArticle: ExtractedArticle?, theme: ArticleTheme, routesThumbnailImages: Bool = false) {
+	private init(article: Article?, extractedArticle: ExtractedArticle?, theme: ArticleTheme, routesThumbnailImages: Bool = false, includesCoverage: Bool = false) {
 		self.article = article
 		self.extractedArticle = extractedArticle
 		self.articleTheme = theme
 		self.routesThumbnailImages = routesThumbnailImages
+		self.includesCoverage = includesCoverage
 		self.title = ArticleStringFormatter.sanitizedTitle(article?.title, forHTML: true) ?? ""
 
 		var articleBody: String
@@ -158,8 +160,9 @@ import Images
 	// MARK: - API
 
 	/// `routesThumbnailImages` points the thumbnail’s `<img>`s at `articleImageScheme`, which only a web view with `ArticleImageSchemeHandler` can load.
-	static func articleHTML(article: Article, extractedArticle: ExtractedArticle? = nil, theme: ArticleTheme, routesThumbnailImages: Bool = false) -> Rendering {
-		let renderer = ArticleRenderer(article: article, extractedArticle: extractedArticle, theme: theme, routesThumbnailImages: routesThumbnailImages)
+	/// `includesCoverage` adds Wireloom’s Coverage section below the article when its story has two or more sources.
+	static func articleHTML(article: Article, extractedArticle: ExtractedArticle? = nil, theme: ArticleTheme, routesThumbnailImages: Bool = false, includesCoverage: Bool = true) -> Rendering {
+		let renderer = ArticleRenderer(article: article, extractedArticle: extractedArticle, theme: theme, routesThumbnailImages: routesThumbnailImages, includesCoverage: includesCoverage)
 		return Rendering(style: renderer.articleCSS, html: renderer.articleHTML, title: renderer.title, baseURL: renderer.baseURL?.absoluteString ?? "")
 	}
 
@@ -237,7 +240,10 @@ private extension ArticleRenderer {
 	}
 
 	private var articleCSS: String {
-		let css = try! MacroProcessor.renderedText(withTemplate: styleString(), substitutions: styleSubstitutions())
+		var css = try! MacroProcessor.renderedText(withTemplate: styleString(), substitutions: styleSubstitutions())
+		if includesCoverage {
+			css += ArticleCoverageSection.css
+		}
 		guard extractedArticle == nil, let feedSpecificCSS = ArticleRenderingSpecialCases.feedSpecificCSS(feedURL: article?.feed?.url) else {
 			return css
 		}
@@ -324,6 +330,10 @@ private extension ArticleRenderer {
 			primaryMediaHTML = Self.routingThumbnailImages(primaryMediaHTML, thumbnailURL: thumbnailURL, baseURL: baseURL)
 		}
 		d[Self.primaryMediaKey] = primaryMediaHTML
+		// Wireloom: the Coverage section goes last, after the enclosures.
+		if includesCoverage {
+			enclosures += ArticleCoverageSection.html(for: article)
+		}
 		if template().contains(Self.enclosuresMacro) {
 			d["body"] = body
 			d[Self.enclosuresKey] = enclosures
