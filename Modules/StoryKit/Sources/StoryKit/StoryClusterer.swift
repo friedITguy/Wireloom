@@ -54,12 +54,27 @@ public struct StoryMerge: Sendable, Hashable {
 /// when the same articles arrive in different batches, because the TF-IDF
 /// corpus grows between batches.
 ///
+/// Placing an article and the merge pass only score stories that share a
+/// term or an entity with what is being compared, found through an inverted
+/// index (`CandidateIndex`), when that cannot change the result. Otherwise,
+/// and when `candidateSearch` is `.exhaustive`, they score every story.
+///
 /// A value type with no locking: own it from one actor or queue.
 public struct StoryClusterer: Sendable {
+
+	/// How the engine finds the stories worth scoring. Both give the same stories.
+	public enum CandidateSearch: Sendable {
+		/// Score only stories that share a term or an entity, where that
+		/// cannot change the result.
+		case indexed
+		/// Score every story. Slower; kept to check the indexed search against.
+		case exhaustive
+	}
 
 	public let configuration: ClusteringConfiguration
 	/// Active stories, in order of creation (restored stories first, oldest first).
 	public private(set) var stories = [Story]()
+	public var candidateSearch = CandidateSearch.indexed
 
 	private var embedder: any TextEmbedder
 	private let entityExtractor: any EntityExtractor
@@ -137,21 +152,36 @@ public struct StoryClusterer: Sendable {
 			register(computeFeatures(for: member), for: member.id)
 		}
 		let vectors = comparableVectors()
+		var candidateIndex: CandidateIndex?
+		if candidateSearch == .indexed && configuration.joinThreshold > 0 {
+			candidateIndex = CandidateIndex(vectors: vectors, featuresByArticle: featuresByArticle, stories: stories)
+		}
 
+		var existingStoryIDs = Set(stories.map(\.id))
 		var createdStoryIDs = Set<String>()
 		var updatedStoryIDs = Set<String>()
 		for member in newMembers {
+			let bestIndex: Int?
+			if Self.hasNoDenseVector(vectors[member.id]), let candidates = candidateIndex?.storyIndexes(sharingTokensWith: member.id) {
+				bestIndex = bestStoryIndex(for: member, amongStoryIndexes: candidates.sorted(), vectors: vectors)
+			} else {
+				bestIndex = bestStoryIndex(for: member, amongStoryIndexes: stories.indices, vectors: vectors)
+			}
+
 			let storyID: String
-			if let storyIndex = bestStoryIndex(for: member, vectors: vectors) {
-				stories[storyIndex].insert(member)
-				storyID = stories[storyIndex].id
+			if let bestIndex {
+				stories[bestIndex].insert(member)
+				storyID = stories[bestIndex].id
+				candidateIndex?.assign(member.id, toStory: bestIndex)
 				if !createdStoryIDs.contains(storyID) && !updatedStoryIDs.contains(storyID) {
 					updatedStoryIDs.insert(storyID)
 					changes.updatedStoryIDs.append(storyID)
 				}
 			} else {
-				storyID = uniqueStoryID(for: member)
+				storyID = uniqueStoryID(for: member, existingStoryIDs: existingStoryIDs)
 				stories.append(Story(id: storyID, founder: member))
+				candidateIndex?.assign(member.id, toStory: stories.count - 1)
+				existingStoryIDs.insert(storyID)
 				createdStoryIDs.insert(storyID)
 				changes.createdStoryIDs.append(storyID)
 			}
@@ -172,6 +202,13 @@ public struct StoryClusterer: Sendable {
 			return merges
 		}
 		let vectors = comparableVectors()
+
+		if canUseCandidateIndexForMerging(vectors: vectors) {
+			let result = indexedMergePass(vectors: vectors)
+			stories = result.stories
+			storyIDsToCheckForMerge.removeAll()
+			return result.merges
+		}
 
 		while let pair = bestMergePair(vectors: vectors) {
 			let absorbed = stories.remove(at: pair.laterIndex)
@@ -273,9 +310,47 @@ public struct StoryClusterer: Sendable {
 
 private extension StoryClusterer {
 
-	struct MergePair {
+	struct MergePair: Hashable, Comparable {
 		let earlierIndex: Int
 		let laterIndex: Int
+
+		init(earlierIndex: Int, laterIndex: Int) {
+			self.earlierIndex = earlierIndex
+			self.laterIndex = laterIndex
+		}
+
+		/// The pair of two different story indexes, in order.
+		init(_ lhs: Int, _ rhs: Int) {
+			self.earlierIndex = min(lhs, rhs)
+			self.laterIndex = max(lhs, rhs)
+		}
+
+		func involves(_ storyIndex: Int) -> Bool {
+			earlierIndex == storyIndex || laterIndex == storyIndex
+		}
+
+		/// Story order: by earlier index, then by later index.
+		static func < (lhs: MergePair, rhs: MergePair) -> Bool {
+			if lhs.earlierIndex != rhs.earlierIndex {
+				return lhs.earlierIndex < rhs.earlierIndex
+			}
+			return lhs.laterIndex < rhs.laterIndex
+		}
+	}
+
+	struct MergePassResult {
+		let stories: [Story]
+		let merges: [StoryMerge]
+	}
+
+	static func hasNoDenseVector(_ vector: TextVector?) -> Bool {
+		guard let vector else {
+			return true
+		}
+		if case .dense = vector {
+			return false
+		}
+		return true
 	}
 
 	func computeFeatures(for member: StoryMember) -> MemberFeatures {
@@ -386,11 +461,14 @@ private extension StoryClusterer {
 	}
 
 	/// The index of the story holding the member most similar to `member`,
-	/// if that similarity reaches the join threshold. Ties go to the earlier story.
-	func bestStoryIndex(for member: StoryMember, vectors: [ArticleKey: TextVector]) -> Int? {
+	/// if that similarity reaches the join threshold. Ties go to the earlier
+	/// story. `storyIndexes` must be ascending: every story, or a shortlist
+	/// from `CandidateIndex`.
+	func bestStoryIndex(for member: StoryMember, amongStoryIndexes storyIndexes: some Sequence<Int>, vectors: [ArticleKey: TextVector]) -> Int? {
 		var bestIndex: Int?
 		var bestScore = -Double.infinity
-		for (index, story) in stories.enumerated() {
+		for index in storyIndexes {
+			let story = stories[index]
 			var storyScore: Double?
 			for other in story.members where areComparable(member, other) {
 				let score = similarity(member, other, vectors: vectors)
@@ -450,17 +528,109 @@ private extension StoryClusterer {
 		return bestPair
 	}
 
+	/// The indexed merge pass may be used when it gives the same merges as
+	/// the exhaustive one: see `CandidateIndex`.
+	func canUseCandidateIndexForMerging(vectors: [ArticleKey: TextVector]) -> Bool {
+		guard candidateSearch == .indexed, configuration.mergeThreshold > 0 else {
+			return false
+		}
+		return vectors.values.allSatisfy { Self.hasNoDenseVector($0) }
+	}
+
+	/// The merge pass, scoring only pairs of stories that share a term or an
+	/// entity, and keeping only scores that reach the merge threshold. Gives
+	/// the same merges, in the same order, as the loop over `bestMergePair`:
+	///
+	/// - A pair's score depends only on its two stories, because vectors and
+	///   entity weights do not change during the pass. So after a merge only
+	///   pairs with the surviving story need scoring again.
+	/// - A story's position is its index at the start of the pass. Merging
+	///   only removes stories, so ordering pairs by position is the same as
+	///   ordering them by current index, which is how ties are broken.
+	/// - Like the loop, it considers pairs with at least one story that
+	///   changed since the last pass, and every pair with a surviving story.
+	func indexedMergePass(vectors: [ArticleKey: TextVector]) -> MergePassResult {
+		var storiesByPosition: [Story?] = stories
+		var candidateIndex = CandidateIndex(vectors: vectors, featuresByArticle: featuresByArticle, stories: stories)
+
+		var scoresByPair = [MergePair: Double]()
+		for (position, story) in stories.enumerated() where storyIDsToCheckForMerge.contains(story.id) {
+			for neighbor in candidateIndex.storyIndexes(sharingTokensWith: story, excluding: position) {
+				// A pair of two changed stories is scored once, from the earlier one.
+				if neighbor < position && storyIDsToCheckForMerge.contains(stories[neighbor].id) {
+					continue
+				}
+				let pair = MergePair(position, neighbor)
+				if let score = qualifyingMergeScore(of: pair, storiesByPosition: storiesByPosition, vectors: vectors) {
+					scoresByPair[pair] = score
+				}
+			}
+		}
+
+		var merges = [StoryMerge]()
+		while let pair = Self.bestPair(in: scoresByPair) {
+			guard let earlier = storiesByPosition[pair.earlierIndex], let later = storiesByPosition[pair.laterIndex] else {
+				break
+			}
+			var survivor = earlier
+			survivor.absorb(later)
+			storiesByPosition[pair.earlierIndex] = survivor
+			storiesByPosition[pair.laterIndex] = nil
+			merges.append(StoryMerge(survivingStoryID: survivor.id, absorbedStoryID: later.id))
+
+			scoresByPair = scoresByPair.filter { !$0.key.involves(pair.earlierIndex) && !$0.key.involves(pair.laterIndex) }
+			for member in later.members {
+				candidateIndex.assign(member.id, toStory: pair.earlierIndex)
+			}
+			for neighbor in candidateIndex.storyIndexes(sharingTokensWith: survivor, excluding: pair.earlierIndex) {
+				let neighborPair = MergePair(pair.earlierIndex, neighbor)
+				if let score = qualifyingMergeScore(of: neighborPair, storiesByPosition: storiesByPosition, vectors: vectors) {
+					scoresByPair[neighborPair] = score
+				}
+			}
+		}
+
+		return MergePassResult(stories: storiesByPosition.compactMap { $0 }, merges: merges)
+	}
+
+	/// The pair's average similarity, when both stories still exist and it
+	/// reaches the merge threshold. The earlier story is the left-hand side,
+	/// as in `bestMergePair`, so sums are taken in the same order.
+	func qualifyingMergeScore(of pair: MergePair, storiesByPosition: [Story?], vectors: [ArticleKey: TextVector]) -> Double? {
+		guard let earlier = storiesByPosition[pair.earlierIndex], let later = storiesByPosition[pair.laterIndex] else {
+			return nil
+		}
+		guard let score = averageSimilarity(earlier, later, vectors: vectors), score >= configuration.mergeThreshold else {
+			return nil
+		}
+		return score
+	}
+
+	/// The highest-scoring pair; ties go to the pair that comes first in story order.
+	static func bestPair(in scoresByPair: [MergePair: Double]) -> MergePair? {
+		var bestPair: MergePair?
+		var bestScore = -Double.infinity
+		for (pair, score) in scoresByPair {
+			if let currentBestPair = bestPair, score < bestScore || (score == bestScore && currentBestPair < pair) {
+				continue
+			}
+			bestPair = pair
+			bestScore = score
+		}
+		return bestPair
+	}
+
 	/// Story IDs are derived from the founding article, so they are stable and
 	/// deterministic. A suffix keeps them unique if a founder is removed and
-	/// added again while its story still exists.
-	func uniqueStoryID(for founder: StoryMember) -> String {
+	/// added again while its story still exists. `existingStoryIDs` must be
+	/// the IDs of `stories`.
+	func uniqueStoryID(for founder: StoryMember, existingStoryIDs: Set<String>) -> String {
 		let base = "\(founder.accountID)|\(founder.articleID)"
-		let existingIDs = Set(stories.map(\.id))
-		guard existingIDs.contains(base) else {
+		guard existingStoryIDs.contains(base) else {
 			return base
 		}
 		var suffix = 2
-		while existingIDs.contains("\(base)|\(suffix)") {
+		while existingStoryIDs.contains("\(base)|\(suffix)") {
 			suffix += 1
 		}
 		return "\(base)|\(suffix)"
