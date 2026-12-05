@@ -19,6 +19,8 @@ DEVELOPER_ENTITLEMENTS = -dev
 PROVISIONING_PROFILE_SPECIFIER =
 ```
 
+The file must be plain text. TextEdit saves rich text by default, which Xcode cannot read: the build then fails with "unexpected character" errors from the file and with an iCloud and Push Notifications signing error. Create it in a code editor, or in TextEdit choose Format > Make Plain Text before saving. Do not set the team or bundle identifier in Xcode's Signing tab; that edits the project file and bypasses this file.
+
 `setup.sh` writes the same file, but it appends to an existing one, so delete the old file before running it again.
 
 `DEVELOPER_ENTITLEMENTS = -dev` makes the Mac and iOS apps use `NetNewsWire-dev.entitlements`, which has no iCloud or push entitlements. The Mac app also runs without the App Sandbox in this mode.
