@@ -25,6 +25,7 @@ final class MainTimelineCell: UICollectionViewListCell {
 	private lazy var iconView = IconView()
 	private lazy var indicatorView = IconView()
 	private let thumbnailView = UIImageView()
+	private let coverageLineView = TimelineCoverageLineView() // Wireloom
 	/// Lines up the system separator with the text.
 	private lazy var separatorLeadingConstraint = separatorLayoutGuide.leadingAnchor.constraint(equalTo: contentView.leadingAnchor)
 
@@ -82,6 +83,9 @@ final class MainTimelineCell: UICollectionViewListCell {
 		// Sized to the image, so the corner radius rounds the image itself. All of the rect until the image arrives.
 		thumbnailView.setFrameIfNotEqual(layout.thumbnailRect.aspectFitRect(for: thumbnailView.image?.size ?? .zero))
 		indicatorView.setFrameIfNotEqual(cellData.starred ? layout.starRect : layout.unreadIndicatorRect)
+		if let coverageLayout = layout as? MainTimelineCoverageCellLayout {
+			coverageLineView.setFrameIfNotEqual(coverageLayout.coverageRect)
+		}
 		if separatorLeadingConstraint.constant != layout.separatorRect.minX {
 			separatorLeadingConstraint.constant = layout.separatorRect.minX
 		}
@@ -171,16 +175,27 @@ private extension MainTimelineCell {
 		}
 		indicatorView.isHidden = true
 		thumbnailView.isHidden = true
+		contentView.addSubview(coverageLineView)
+		coverageLineView.isAccessibilityElement = false
+		coverageLineView.isHidden = true
 	}
 
 	func updatedLayout(width: CGFloat) -> MainTimelineCellLayout {
 		guard cellData != nil else {
 			return MainTimelineDefaultCellLayout(width: width, insets: .zero, cellData: MainTimelineCellData())
 		}
-		if traitCollection.preferredContentSizeCategory.isAccessibilityCategory {
-			return MainTimelineAccessibilityCellLayout(width: width, insets: .zero, cellData: cellData)
+		let isAccessibilityCategory = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+		let standardLayout: MainTimelineCellLayout
+		if isAccessibilityCategory {
+			standardLayout = MainTimelineAccessibilityCellLayout(width: width, insets: .zero, cellData: cellData)
+		} else {
+			standardLayout = MainTimelineDefaultCellLayout(width: width, insets: .zero, cellData: cellData)
 		}
-		return MainTimelineDefaultCellLayout(width: width, insets: .zero, cellData: cellData)
+		// Wireloom: room for the coverage line when the article’s story has two or more sources.
+		guard let coverage = cellData.coverage else {
+			return standardLayout
+		}
+		return MainTimelineCoverageCellLayout(standard: standardLayout, summary: coverage, isAccessibilityCategory: isAccessibilityCategory)
 	}
 
 	/// Lays out again, since the thumbnail view is sized to the image. The placeholder color shows until there’s an image.
@@ -240,6 +255,9 @@ private extension MainTimelineCell {
 			thumbnailView.isHidden = true
 		}
 
+		coverageLineView.summary = cellData.coverage
+		coverageLineView.isHidden = cellData.coverage == nil
+
 		let active = isActiveSelection(configurationState)
 		updateColors(active: active)
 		updateIndicatorView(active: active)
@@ -258,6 +276,7 @@ private extension MainTimelineCell {
 		summaryView.textColor = active ? .white : (cellData.title.isEmpty ? .label : .secondaryLabel)
 		dateView.textColor = active ? .white : .secondaryLabel
 		feedNameView.textColor = active ? .white : .secondaryLabel
+		coverageLineView.isOnAccentSelection = active
 	}
 
 	func updateIndicatorView(active: Bool) {
@@ -293,6 +312,7 @@ private extension MainTimelineCell {
 	func updateAccessibilityLabel() {
 		let starredStatus = cellData.starred ? "\(NSLocalizedString("Starred", comment: "Starred")), " : ""
 		let unreadStatus = cellData.read ? "" : "\(NSLocalizedString("Unread", comment: "Unread")), "
-		accessibilityLabel = starredStatus + unreadStatus + "\(cellData.feedName), \(cellData.title), \(cellData.summary), \(cellData.dateString)"
+		let coverageDescription = cellData.coverage.map { ", \($0.accessibilityDescription)" } ?? ""
+		accessibilityLabel = starredStatus + unreadStatus + "\(cellData.feedName), \(cellData.title), \(cellData.summary), \(cellData.dateString)" + coverageDescription
 	}
 }
