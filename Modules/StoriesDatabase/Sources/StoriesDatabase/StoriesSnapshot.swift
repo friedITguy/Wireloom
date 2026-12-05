@@ -14,6 +14,10 @@ public struct StoriesSnapshot: Sendable {
 	/// Most recently active first: by newest member's date, then by story ID.
 	public let stories: [Story]
 
+	/// Stories with articles from at least two sources, in the same order.
+	/// Worked out once here, because the smart feeds ask for it often.
+	public let multiSourceStories: [Story]
+
 	private let storyIndexesByID: [String: Int]
 	private let storyIDsByArticle: [ArticleKey: String]
 
@@ -38,6 +42,7 @@ public struct StoriesSnapshot: Sendable {
 		}
 
 		self.stories = sortedStories
+		self.multiSourceStories = sortedStories.filter { $0.sourceCount > 1 }
 		self.storyIndexesByID = storyIndexesByID
 		self.storyIDsByArticle = storyIDsByArticle
 	}
@@ -54,11 +59,6 @@ public struct StoriesSnapshot: Sendable {
 			return nil
 		}
 		return story(withID: storyID)
-	}
-
-	/// Stories with articles from at least two sources.
-	public var multiSourceStories: [Story] {
-		stories.filter { $0.sourceCount > 1 }
 	}
 
 	/// The number of articles in all stories.
