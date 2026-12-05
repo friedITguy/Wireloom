@@ -7,12 +7,15 @@ What is unfinished, unverified or limited in Wireloom, gathered from the plan an
 - **The iOS app has never been launched**, on a device or the simulator. It builds and passes its unit tests. The iOS lean picker and the iOS Feed Lean Labels screen still await the owner's review.
 - **Clustering quality on real feeds has not been measured.** The thresholds (join 0.25, merge 0.20, embedding weight 0.9) were tuned against a test set of invented headlines (precision 0.95, recall 0.84 to 0.86 there). With 10 real feeds, the pipeline formed stories as expected, but whether those stories are right was only looked at by eye.
 - **Performance on large libraries is unmeasured.** The changes in `StoryPipelinePerformance.md` were reasoned from the code, not timed.
-- **AI summaries** are being built at the time of writing. The user guide, privacy policy and release notes describe them as planned and must be checked against the final code.
+- **AI summaries** have been compiled and unit-tested with a fake client only. No request has been made to Anthropic's API from the app, so the request format, error handling and summary quality are untested against the real service.
 
 ## Interface
 
-- **Mac main window column layout.** Reported by the owner during the Phase 4 walkthrough; the polish lead is handling it. Details are with that work.
-- **Order of the Stories list.** The Stories and Coverage Gaps items list each story's *earliest* article, and the article list sorts those articles by their own date. So a story that started two days ago and is still growing sits below newer one-day stories, and its position does not move when new sources join it.
+- **Mac column layout.** The multi-column article list shows story coverage in its own "Coverage" column, which is always present and does not sort.
+- **Order of the Stories list.** When sorted by date, Stories and Coverage Gaps are ordered by each story's most recent article, but each row still shows its lead (earliest) article's own date, so the dates down the list are not strictly in order.
+- **Mark All as Read** in Stories and Coverage Gaps marks only the listed lead articles, not the other sources' articles in those stories.
+- **The introduction** can be reopened on iOS from Settings > Stories > How Stories Work. On the Mac it can only be reopened from the Debug menu.
+- **Lean colour contrast.** Three light-mode lean colours (Lean Left, Center, Lean Right) have less than 3:1 contrast against white. No text is drawn in those colours, and the coverage is always available in words.
 - The Mac Advanced settings still show NetNewsWire's update controls (release or test builds, check automatically). They do nothing, because updates are off.
 - The Help menu still has upstream items: NetNewsWire's help pages, "How to Support NetNewsWire" and "Add NetNewsWire News Feed". The forum item was removed, because the repository has no Discussions; add it back if Discussions is turned on.
 - The first launch subscribes to the NetNewsWire Blog, as the only default feed.

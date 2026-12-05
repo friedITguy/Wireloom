@@ -31,12 +31,11 @@ Wireloom connects to other servers only to do what you asked:
 
 ## AI summaries
 
-> **To be checked against the final implementation before release.**
-
 Wireloom can summarise stories using Anthropic's Claude. This is off by default and needs your own Anthropic API key.
 
 - While it is off, nothing is sent to Anthropic.
-- While it is on, the app sends the headlines and excerpts of a story's articles to Anthropic's API, with your API key, to get a summary. Your key is stored in the system keychain on your device.
+- While it is on, nothing is sent until you choose Summarize in an article's Coverage section. The app then sends that story's headlines and article excerpts, with their source names and your lean labels for them, to Anthropic's API, using your API key. Up to 12 sources are sent for one story.
+- Your key is stored in the system keychain on your device. Summaries are kept on your device, so a story is not sent again unless you ask for a new summary.
 - What you send is covered by your agreement with Anthropic and by Anthropic's privacy policy. Usage is billed to your API account.
 
 ## Exporting and deleting your data

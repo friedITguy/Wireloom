@@ -14,7 +14,7 @@ It reads [RSS](https://cyber.harvard.edu/rss/rss.html), [Atom](https://datatrack
 
 All of this works on your device, from your own feeds. The [user guide](Technotes/UserGuide.md) explains each feature and its limits.
 
-An optional feature to summarise stories with Anthropic's Claude, using your own API key, is in development. It is off unless you turn it on.
+An optional feature summarises a story with Anthropic's Claude, using your own API key. It is off unless you turn it on, and nothing is sent until you ask for a summary.
 
 ## Based on NetNewsWire
 

@@ -30,7 +30,7 @@ The first time Wireloom runs, it groups the articles you already have from insid
 
 ### The Stories list
 
-In the sidebar, **Stories** lists one article for each multi-source story: the story's earliest article. Select it to read it; the other sources are in its Coverage section (see below).
+In the sidebar, **Stories** lists one article for each multi-source story: the story's earliest article. When sorted by date, stories are ordered by their most recent article, so a story that is still growing stays near the top. Select it to read it; the other sources are in its Coverage section (see below).
 
 ### The coverage line
 
@@ -113,13 +113,12 @@ In every case, the other side must have no sources at all.
 
 ## AI summaries (optional)
 
-> **To be checked against the final implementation.** This section describes the feature as planned. It is being built at the same time as this guide.
-
 Wireloom can write a short summary of a story using Anthropic's Claude. This is off unless you turn it on.
 
-- You need your own Anthropic API key. Wireloom stores it in the system keychain.
-- When summaries are on, Wireloom sends the headlines and excerpts of a story's articles to Anthropic to get the summary. Article text leaves your device only when this is on.
-- Summaries are kept on your device so the same story is not sent again unless it changes.
+- Turn it on in the Stories settings, paste your own Anthropic API key, and choose a model. Wireloom stores the key in the system keychain. More capable models cost more for each summary.
+- With summaries on, a multi-source article's Coverage section shows **Summarize**. Nothing is sent until you choose it. Wireloom then sends that story's headlines and excerpts, with their source names and your lean labels, to Anthropic, and shows the result under the heading "AI-Generated Summary".
+- Summaries are kept on your device. If the story changes afterwards, the summary says so, and **Summarize Again** makes a new one.
+- A summary is written by AI and can contain mistakes.
 - Anthropic's own terms and privacy policy apply to what is sent, and usage is billed to your API account.
 
 With summaries off, Wireloom sends nothing to Anthropic.
