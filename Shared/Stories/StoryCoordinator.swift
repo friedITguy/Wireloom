@@ -61,6 +61,7 @@ struct StoryCounts: Sendable, Hashable {
 	private var isMaintenanceRunning = false
 	private var lastMaintenanceDate: Date?
 	private var cachedLabelsBySourceID: [String: LeanLabel]?
+	private var cachedCoverageGapStories: (revision: Int, stories: [Story])?
 	private var isStoriesDidChangePending = false
 
 	private static let logger = Logger(subsystem: Logger.nnwSubsystem, category: "StoryCoordinator")
@@ -70,6 +71,16 @@ struct StoryCounts: Sendable, Hashable {
 	private static let batchDelay = Duration.seconds(2)
 	private static let maintenanceInterval: TimeInterval = 60 * 60
 	private static let articleFetchChunkSize = 500
+	/// The backfill clusters at most this many articles, the newest, so a
+	/// first launch with a very large library stays bounded.
+	private static let maximumBackfillCount = 20_000
+	/// The backfill hands articles to the processor in batches this size,
+	/// oldest first, so stories appear while it runs.
+	private static let backfillBatchSize = 2_000
+	/// While fetching many articles, the articles databases' caches are
+	/// emptied after this many articles (backfill) or chunks (maintenance).
+	private static let backfillCachedArticleLimit = 5_000
+	private static let cacheEmptyingChunkInterval = 10
 
 	// MARK: - Starting
 
@@ -135,9 +146,15 @@ struct StoryCounts: Sendable, Hashable {
 	}
 
 	/// Multi-source stories that are coverage gaps under the current labels.
+	/// Kept until `revision` changes, since the smart feeds ask several times per refresh.
 	var coverageGapStories: [Story] {
+		if let cachedCoverageGapStories, cachedCoverageGapStories.revision == revision {
+			return cachedCoverageGapStories.stories
+		}
 		let labels = leanLabelsBySourceID()
-		return snapshot.multiSourceStories.filter { coverageGapDetector.coverageGap(in: $0, on: axis, labels: labels) != nil }
+		let stories = snapshot.multiSourceStories.filter { coverageGapDetector.coverageGap(in: $0, on: axis, labels: labels) != nil }
+		cachedCoverageGapStories = (revision: revision, stories: stories)
+		return stories
 	}
 
 	// MARK: - Coverage
@@ -354,21 +371,44 @@ private extension StoryCoordinator {
 		let now = Date()
 		let windowStart = now.addingTimeInterval(-processor.configuration.window)
 
-		var inputs = [StoryArticleInput]()
+		// Each feed's articles are converted as soon as they are fetched, so
+		// only the short members are kept, not every article's full text. The
+		// articles databases cache every article fetched, so that cache is
+		// emptied as the backfill goes.
+		var members = [StoryMember]()
+		var articlesFetchedSinceCachesEmptied = 0
 		for account in AccountManager.shared.activeAccounts {
 			for feed in account.flattenedFeeds() {
 				let sourceID = Self.sourceID(for: feed)
 				let articles = await account.fetchArticlesAsync(.feed(feed))
-				for article in articles where article.logicalDatePublished >= windowStart {
-					inputs.append(StoryArticleInput(article: article, sourceID: sourceID))
+				articlesFetchedSinceCachesEmptied += articles.count
+				if articlesFetchedSinceCachesEmptied >= Self.backfillCachedArticleLimit {
+					AccountManager.shared.emptyCaches()
+					articlesFetchedSinceCachesEmptied = 0
 				}
+				let inputs = articles.filter { $0.logicalDatePublished >= windowStart }.map { StoryArticleInput(article: $0, sourceID: sourceID) }
+				guard !inputs.isEmpty else {
+					continue
+				}
+				let feedMembers = await StoryMemberFactory.members(for: inputs, now: now)
+				members.append(contentsOf: feedMembers)
 			}
 		}
-		Self.logger.info("StoryCoordinator: backfilling \(inputs.count, privacy: .public) articles")
+		AccountManager.shared.emptyCaches()
 
-		if !inputs.isEmpty {
-			let members = await StoryMemberFactory.members(for: inputs, now: now)
-			let updated = await processor.add(members, now: now)
+		members.sort { lhs, rhs in
+			if lhs.date != rhs.date {
+				return lhs.date < rhs.date
+			}
+			return lhs.id < rhs.id
+		}
+		if members.count > Self.maximumBackfillCount {
+			members = Array(members.suffix(Self.maximumBackfillCount))
+		}
+		Self.logger.info("StoryCoordinator: backfilling \(members.count, privacy: .public) articles")
+
+		for batch in members.chunked(into: Self.backfillBatchSize) {
+			let updated = await processor.add(batch, now: now)
 			update(updated)
 		}
 		await processor.database.setMetadataString(now.ISO8601Format(), forKey: Self.backfillMetadataKey)
@@ -417,10 +457,15 @@ private extension StoryCoordinator {
 			}
 
 			var availableArticleIDs = Set<String>()
-			for chunk in Array(articleIDs).chunked(into: Self.articleFetchChunkSize) {
+			for (chunkIndex, chunk) in Array(articleIDs).chunked(into: Self.articleFetchChunkSize).enumerated() {
 				let articles = await account.fetchArticlesAsync(.articleIDs(Set(chunk)))
 				for article in articles where account.existingFeed(withFeedID: article.feedID) != nil {
 					availableArticleIDs.insert(article.articleID)
+				}
+				// The articles databases cache every article fetched, with its
+				// full text, and this fetches every tracked article.
+				if (chunkIndex + 1).isMultiple(of: Self.cacheEmptyingChunkInterval) {
+					AccountManager.shared.emptyCaches()
 				}
 			}
 
@@ -432,6 +477,9 @@ private extension StoryCoordinator {
 			for articleID in articleIDs where !availableArticleIDs.contains(articleID) {
 				missingArticleKeys.insert(ArticleKey(accountID: accountID, articleID: articleID))
 			}
+		}
+		if !trackedArticleKeys.isEmpty {
+			AccountManager.shared.emptyCaches()
 		}
 		return missingArticleKeys
 	}
