@@ -2,7 +2,7 @@
 
 ## Context
 
-Wireloom is a fork of NetNewsWire (MIT, Swift 6.2, macOS 15 / iOS 18, AppKit + UIKit) that keeps its interface and bring-your-own-feeds model and adds three Ground News-style features:
+Wireloom is a fork of NetNewsWire (MIT, Swift 6.2, macOS 15 / iOS 18, AppKit + UIKit) that keeps its interface and bring-your-own-feeds model and adds three features for seeing how different sources cover the same news:
 
 1. **Story clustering**: articles from different feeds about the same event are grouped into a story.
 2. **Source lean labels**: each feed carries a label on a 5-point Left to Right scale, set by the user, pre-filled from a small bundled starter table.
