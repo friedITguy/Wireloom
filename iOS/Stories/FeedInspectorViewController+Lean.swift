@@ -216,7 +216,10 @@ private enum LeanRowSafety {
 			guard let inspectorMethod = class_getInstanceMethod(inspectorClass, selector) else {
 				continue
 			}
-			if method_getImplementation(inspectorMethod) == method_getImplementation(method) {
+			// Compared as addresses, which works however the SDK declares IMP.
+			let inspectorImplementation = unsafeBitCast(method_getImplementation(inspectorMethod), to: Int.self)
+			let tableViewControllerImplementation = unsafeBitCast(method_getImplementation(method), to: Int.self)
+			if inspectorImplementation == tableViewControllerImplementation {
 				selectorNames.append(selectorName)
 			}
 		}
