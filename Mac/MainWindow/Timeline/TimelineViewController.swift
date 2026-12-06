@@ -379,7 +379,10 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 	// MARK: - API
 
 	func markAllAsRead(completion: (() -> Void)? = nil) {
-		guard let undoManager = undoManager, let markReadCommand = MarkStatusCommand(initialArticles: articles, markingRead: true, undoManager: undoManager, completion: completion) else {
+		// Wireloom: in Stories and Coverage Gaps this also marks the other sources’ articles in the listed stories.
+		let showsOnlyAStoryFeed = representedObjects?.count == 1 && SmartFeedsController.shared.isStoryFeed(representedObjects?.first)
+		let articlesToMark = StoryReadMarking.articlesForMarkingListRead(articles, isStoryFeed: showsOnlyAStoryFeed)
+		guard let undoManager = undoManager, let markReadCommand = MarkStatusCommand(initialArticles: articlesToMark, markingRead: true, undoManager: undoManager, completion: completion) else {
 			completion?()
 			return
 		}

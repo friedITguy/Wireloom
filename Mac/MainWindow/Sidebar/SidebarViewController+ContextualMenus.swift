@@ -90,7 +90,15 @@ extension SidebarViewController {
 			return
 		}
 
-		let articles = unreadArticles(for: objects)
+		var articles = unreadArticles(for: objects)
+		// Wireloom: for Stories and Coverage Gaps, also mark the other sources’ articles in the listed stories.
+		for object in objects where SmartFeedsController.shared.isStoryFeed(object) {
+			guard let articleFetcher = object as? ArticleFetcher else {
+				continue
+			}
+			let listedArticles = Array(articleFetcher.fetchUnreadArticles())
+			articles.formUnion(StoryReadMarking.otherUnreadArticlesInStories(of: listedArticles))
+		}
 		guard let undoManager = undoManager, let markReadCommand = MarkStatusCommand(initialArticles: Array(articles), markingRead: true, undoManager: undoManager) else {
 			return
 		}

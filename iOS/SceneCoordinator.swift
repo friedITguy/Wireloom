@@ -1476,8 +1476,10 @@ struct SidebarItemNode: Hashable, Sendable {
 	// The marked articles are in the timeline. Remove them. Undo brings them back.
 	func markAllAsReadInTimeline(_ articlesToMark: [Article], completion: (() -> Void)? = nil) {
 		let articleIDs = Set(articlesToMark.articleIDs())
+		// Wireloom: in Stories and Coverage Gaps this also marks the other sources’ articles in the listed stories.
+		let allArticlesToMark = StoryReadMarking.articlesForMarkingListRead(articlesToMark, isStoryFeed: SmartFeedsController.shared.isStoryFeed(timelineFeed))
 
-		markArticlesWithUndo(articlesToMark, statusKey: .read, flag: true, completion: completion) { [weak self] markedAsRead in
+		markArticlesWithUndo(allArticlesToMark, statusKey: .read, flag: true, completion: completion) { [weak self] markedAsRead in
 			if markedAsRead {
 				self?.removeArticlesHiddenByReadFilter(among: articleIDs)
 			} else {
@@ -1491,7 +1493,8 @@ struct SidebarItemNode: Hashable, Sendable {
 		if sidebarItem.sidebarItemID == timelineFeed?.sidebarItemID {
 			markAllAsReadInTimeline(articlesToMark, completion: completion)
 		} else {
-			markAllAsRead(articlesToMark, completion: completion)
+			let allArticlesToMark = StoryReadMarking.articlesForMarkingListRead(articlesToMark, isStoryFeed: SmartFeedsController.shared.isStoryFeed(sidebarItem))
+			markAllAsRead(allArticlesToMark, completion: completion)
 		}
 	}
 

@@ -13,7 +13,7 @@ What is unfinished, unverified or limited in Wireloom, gathered from the plan an
 
 - **Mac column layout.** The multi-column article list shows story coverage in its own "Coverage" column, which is always present and does not sort.
 - **Stories list.** Each story is listed by its most recent article. When another source covers the story, the row changes to that newer article, so a story you have read shows as unread again.
-- **Mark All as Read** in Stories and Coverage Gaps marks only the listed articles (the most recent one in each story), not the other sources' articles in those stories.
+- **Mark All as Read** in Stories and Coverage Gaps marks every source's unread article in the listed stories, not only the listed article. Marking one article as read marks only that article.
 - **The introduction** can be reopened on iOS from Settings > Stories > How Stories Work. On the Mac it can only be reopened from the Debug menu.
 - **Lean colour contrast.** Three light-mode lean colours (Lean Left, Center, Lean Right) have less than 3:1 contrast against white. No text is drawn in those colours, and the coverage is always available in words.
 - The Mac Advanced settings still show NetNewsWire's update controls (release or test builds, check automatically). They do nothing, because updates are off.
