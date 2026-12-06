@@ -137,6 +137,6 @@ private extension ArticleCoverageSectionTests {
 			ArticleCoverageSection.Column(side: .center, entries: centerEntries),
 			ArticleCoverageSection.Column(side: .right, entries: [])
 		]
-		return ArticleCoverageSection.Content(summary: summary, columns: columns, unlabelledEntries: unlabelledEntries)
+		return ArticleCoverageSection.Content(summary: summary, columns: columns, unlabelledEntries: unlabelledEntries, summaryBlock: nil)
 	}
 }
