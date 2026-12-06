@@ -113,15 +113,20 @@ In every case, the other side must have no sources at all.
 
 ## AI summaries (optional)
 
-Wireloom can write a short summary of a story using Anthropic's Claude. This is off unless you turn it on.
+Wireloom can write a short summary of a story. You choose how in the Stories settings (on the Mac, Wireloom > Settings > Stories; on iPhone and iPad, Settings > Stories), and the introduction asks you the first time:
 
-- Turn it on in the Stories settings, paste your own Anthropic API key, and choose a model. Wireloom stores the key in the system keychain. More capable models cost more for each summary.
-- With summaries on, a multi-source article's Coverage section shows **Summarize**. Nothing is sent until you choose it. Wireloom then sends that story's headlines and excerpts, with their source names and your lean labels, to Anthropic, and shows the result under the heading "AI-Generated Summary".
+- **Local.** Summaries are written on your device by Apple's on-device model. Nothing is sent anywhere, and there is no key and no cost. It needs a device that supports Apple Intelligence, with Apple Intelligence turned on, running iOS 26, iPadOS 26 or macOS 26 or later. On other devices the Local choice is dimmed, with the reason beside it. The on-device model reads less text than Claude (up to 6 sources and shorter excerpts) and its summaries are plainer.
+- **Claude.** Summaries are written by Anthropic's Claude. Paste your own Anthropic API key and choose a model. Wireloom stores the key in the system keychain. More capable models cost more for each summary.
+- **Disabled.** No summaries. The Coverage section shows no summary block.
+
+Until you choose, Wireloom uses Local where the on-device model is ready and Claude elsewhere. Neither does anything by itself:
+
+- A multi-source article's Coverage section shows **Summarize**. A summary is made only when you choose it.
+- With Local, the summary is then written on your device. If the on-device model cannot be used at that moment (for example, it is still downloading), the Coverage section says why. Wireloom never uses Claude instead.
+- With Claude, choosing Summarize sends that story's headlines and excerpts, with their source names and your lean labels, to Anthropic. Without a key, nothing is sent and the Coverage section asks you to add one. Anthropic's own terms and privacy policy apply to what is sent, and usage is billed to your API account.
+- The result appears under the heading "AI-Generated Summary", with a line saying whether it was written on your device or by which Claude model.
 - Summaries are kept on your device. If the story changes afterwards, the summary says so, and **Summarize Again** makes a new one.
 - A summary is written by AI and can contain mistakes.
-- Anthropic's own terms and privacy policy apply to what is sent, and usage is billed to your API account.
-
-With summaries off, Wireloom sends nothing to Anthropic.
 
 ## Privacy
 

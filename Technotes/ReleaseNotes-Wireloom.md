@@ -13,7 +13,7 @@ New:
 - **Coverage Gaps.** Stories covered by your labelled feeds on one side and by none on the other are flagged and listed in the sidebar. A sensitivity setting decides how much evidence a flag needs.
 - **Stories settings.** Choose how far apart articles can be published and still be grouped (1 day to 1 week), and the Coverage Gap sensitivity.
 - **OPML.** Exported OPML files carry your lean labels, and importing them brings the labels back. Other feed readers ignore them.
-- **Optional AI summaries** of stories with Anthropic's Claude, using your own API key. Off by default. When on, choosing Summarize sends that story's headlines and excerpts, with source names and lean labels, to Anthropic.
+- **Optional AI summaries** of stories, made when you choose Summarize. Choose Local, Claude or Disabled in the Stories settings or in the introduction. Local writes the summary on your device with Apple's on-device model and sends nothing anywhere; it needs Apple Intelligence and iOS 26, iPadOS 26 or macOS 26. Claude uses Anthropic's Claude with your own API key: choosing Summarize sends that story's headlines and excerpts, with source names and lean labels, to Anthropic. Local is preselected where the on-device model is ready, and Claude elsewhere; neither sends anything until you choose Summarize, and Claude sends nothing without your key.
 
 Changed from NetNewsWire:
 
