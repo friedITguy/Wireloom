@@ -8,6 +8,11 @@
 //  shows one topic are here, for both apps. Each app presents them its own
 //  way: a sheet on the main window on Mac, a form sheet on iOS.
 //
+//  After the three topics comes a screen where the user chooses how AI
+//  summaries are written (see `StorySummaryIntroduction`). It was added
+//  later and has its own flag, so people who had already seen the
+//  introduction are shown that screen once, by itself.
+//
 
 import SwiftUI
 
@@ -52,6 +57,25 @@ import SwiftUI
 				  title: NSLocalizedString("Coverage Gaps", comment: "Coverage Gaps smart feed title"),
 				  text: NSLocalizedString("A coverage gap is a story that your feeds on one side have covered and your feeds on the other side have not. Wireloom flags these stories and lists them under Coverage Gaps.", comment: "Introduction: explains coverage gaps"))
 		]
+	}
+}
+
+/// The introduction's screen for AI summaries, where the user chooses
+/// Local, Claude or Disabled. Its wording is in `StorySummaryStrings` and
+/// its state in `StorySummaryChoiceModel`.
+@MainActor enum StorySummaryIntroduction {
+
+	private static let wasShownKey = "storySummaryIntroductionWasShown"
+
+	/// True once the summary screen has been shown, with the rest of the
+	/// introduction or by itself. It is shown only once.
+	static var wasShown: Bool {
+		get {
+			UserDefaults.standard.bool(forKey: wasShownKey)
+		}
+		set {
+			UserDefaults.standard.set(newValue, forKey: wasShownKey)
+		}
 	}
 }
 
