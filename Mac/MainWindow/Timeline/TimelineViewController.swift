@@ -1827,7 +1827,7 @@ private extension TimelineViewController {
 	}
 
 	func replaceArticles(with unsortedArticles: Set<Article>) {
-		articles = StoryTimelineOrdering.sorted(Array(unsortedArticles), by: sortParameters, timelineObjects: representedObjects) // Wireloom: the story smart feeds are ordered by latest activity
+		articles = Array(unsortedArticles).sorted(by: sortParameters)
 	}
 
 	func fetchUnsortedArticlesSync(for representedObjects: [Any]) -> Set<Article> {
