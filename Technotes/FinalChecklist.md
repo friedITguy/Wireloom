@@ -17,7 +17,7 @@ Run the `NetNewsWire` scheme from Xcode (Product > Clean Build Folder first). Th
 
 1. **Introduction.** A "Welcome to Wireloom" sheet appears once on the main window. Try "Label Feeds…" and "Done". To see it again: Debug > Show Introduction.
 2. **Stories order.** Select Stories, sorted by date. Stories with the newest article come first.
-3. **Column layout.** Switch the article list to the column layout (View menu). A "Coverage" column is at the right. Select a row; narrow the column.
+3. **Column layout.** Choose View > Use Column Layout. The article list moves above the article and becomes a table with column headers, like Mail. The thing to check is the table itself: there should be a "Coverage" column at the right, showing the bar, the source count and any flag for rows in a multi-source story, and empty for other rows. Select a row; make the column narrower.
 4. **Tooltip.** In the standard layout, hover a coverage line for the breakdown in words.
 5. **Show and hide.** Settings > Stories: untick "Show Coverage Gaps", check the sidebar, tick it again.
 6. **Mark All as Read** in Stories: the badge clears, other sources' articles stay unread in their own feeds, and Undo restores.
