@@ -9,14 +9,17 @@ import RSWeb
 /// One summary request, ready to send.
 public struct SummaryRequest: Sendable, Hashable {
 
-	public let model: SummaryModel
+	/// The Claude model to ask. Nil in a request for the on-device model,
+	/// which is the only one of its kind; the Anthropic client sends
+	/// nothing for a request without a model.
+	public let model: SummaryModel?
 	public let systemPrompt: String
 	public let userMessage: String
 	public let maximumOutputTokens: Int
 	/// The API's `output_config.effort`. Summaries are a short, simple task.
 	public let effort: String
 
-	public init(model: SummaryModel, systemPrompt: String, userMessage: String, maximumOutputTokens: Int = SummaryLimits.maximumOutputTokens, effort: String = "low") {
+	public init(model: SummaryModel?, systemPrompt: String, userMessage: String, maximumOutputTokens: Int = SummaryLimits.claude.maximumOutputTokens, effort: String = "low") {
 		self.model = model
 		self.systemPrompt = systemPrompt
 		self.userMessage = userMessage
@@ -25,10 +28,12 @@ public struct SummaryRequest: Sendable, Hashable {
 	}
 }
 
-/// Sends a summary request and returns the summary's text. Tests use a fake.
+/// Takes a summary request and returns the summary's text: from the
+/// Anthropic API (`AnthropicMessagesClient`) or from the model on this
+/// device (`OnDeviceSummaryClient`). Tests use a fake.
 public protocol StorySummaryClient: Sendable {
 
-	/// Throws `StorySummaryError`, or `CancellationError` when the task is cancelled.
+	/// `apiKey` is used only by the Anthropic client. Throws `StorySummaryError`, or `CancellationError` when the task is cancelled.
 	func summary(for request: SummaryRequest, apiKey: String) async throws -> String
 }
 
@@ -77,16 +82,17 @@ public struct AnthropicMessagesClient: StorySummaryClient {
 extension AnthropicMessagesClient {
 
 	static func urlRequest(for request: SummaryRequest, apiKey: String) throws -> URLRequest {
-		guard let url = URL(string: endpoint) else {
+		// A request without a Claude model was made for the on-device model. It is never sent.
+		guard let model = request.model, let url = URL(string: endpoint) else {
 			throw StorySummaryError.invalidRequest
 		}
 		let body = MessagesRequestBody(
-			model: request.model.rawValue,
+			model: model.rawValue,
 			maxTokens: request.maximumOutputTokens,
 			system: request.systemPrompt,
 			messages: [MessagesRequestBody.Message(role: "user", content: request.userMessage)],
 			outputConfig: MessagesRequestBody.OutputConfig(effort: request.effort),
-			fallbacks: request.model.supportsServerSideFallback ? "default" : nil
+			fallbacks: model.supportsServerSideFallback ? "default" : nil
 		)
 		let bodyData: Data
 		do {
@@ -100,7 +106,7 @@ extension AnthropicMessagesClient {
 		urlRequest.setValue("application/json", forHTTPHeaderField: HTTPRequestHeader.contentType)
 		urlRequest.setValue(apiKey, forHTTPHeaderField: "x-api-key")
 		urlRequest.setValue(apiVersion, forHTTPHeaderField: "anthropic-version")
-		if request.model.supportsServerSideFallback {
+		if model.supportsServerSideFallback {
 			urlRequest.setValue(serverSideFallbackBeta, forHTTPHeaderField: "anthropic-beta")
 		}
 		urlRequest.httpBody = bodyData

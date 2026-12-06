@@ -29,7 +29,8 @@ func label(_ positionID: String) -> LeanLabel {
 	LeanLabel(axisID: LeanAxis.political5ID, positionID: positionID)
 }
 
-/// A client that records what it is asked and answers with a fixed result.
+/// A client that records what it is asked and answers with a fixed result,
+/// or with one result after another (the last one again when they run out).
 final class FakeSummaryClient: StorySummaryClient {
 
 	struct Call: Sendable {
@@ -37,11 +38,15 @@ final class FakeSummaryClient: StorySummaryClient {
 		let apiKey: String
 	}
 
-	private let result: Result<String, StorySummaryError>
+	private let results: [Result<String, StorySummaryError>]
 	private let recordedCalls = Mutex<[Call]>([])
 
 	init(result: Result<String, StorySummaryError>) {
-		self.result = result
+		self.results = [result]
+	}
+
+	init(results: [Result<String, StorySummaryError>]) {
+		self.results = results
 	}
 
 	var calls: [Call] {
@@ -49,7 +54,13 @@ final class FakeSummaryClient: StorySummaryClient {
 	}
 
 	func summary(for request: SummaryRequest, apiKey: String) async throws -> String {
-		recordedCalls.withLock { $0.append(Call(request: request, apiKey: apiKey)) }
+		let callIndex = recordedCalls.withLock { calls in
+			calls.append(Call(request: request, apiKey: apiKey))
+			return calls.count - 1
+		}
+		guard let result = callIndex < results.count ? results[callIndex] : results.last else {
+			throw StorySummaryError.emptyResponse
+		}
 		return try result.get()
 	}
 }
