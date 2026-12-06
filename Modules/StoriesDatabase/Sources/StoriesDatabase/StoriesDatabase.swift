@@ -222,8 +222,9 @@ public final class StoriesDatabase: Sendable {
 private extension StoriesDatabase {
 
 	// `summaries` holds the optional story summaries (Phase 5): one row per
-	// story, deleted with its story. `articleKeys` was added to it later, so
-	// existing databases get it from `SummariesTable.addMissingColumns(in:)`.
+	// story, deleted with its story. `articleKeys` and `providerIdentifier`
+	// were added to it later, so existing databases get them from
+	// `SummariesTable.addMissingColumns(in:)`.
 	static let tableCreationStatements = """
 	CREATE TABLE if not EXISTS stories (storyID TEXT NOT NULL PRIMARY KEY, startDate REAL NOT NULL, endDate REAL NOT NULL, articleCount INTEGER NOT NULL DEFAULT 0, sourceCount INTEGER NOT NULL DEFAULT 0);
 
@@ -231,7 +232,7 @@ private extension StoriesDatabase {
 
 	CREATE TABLE if not EXISTS articleFeatures (accountID TEXT NOT NULL, articleID TEXT NOT NULL, embedderIdentifier TEXT NOT NULL, features BLOB NOT NULL, PRIMARY KEY (accountID, articleID));
 
-	CREATE TABLE if not EXISTS summaries (storyID TEXT NOT NULL PRIMARY KEY, articleKeysHash TEXT NOT NULL, modelIdentifier TEXT NOT NULL, summary TEXT NOT NULL, dateCreated REAL NOT NULL, articleKeys TEXT);
+	CREATE TABLE if not EXISTS summaries (storyID TEXT NOT NULL PRIMARY KEY, articleKeysHash TEXT NOT NULL, modelIdentifier TEXT NOT NULL, summary TEXT NOT NULL, dateCreated REAL NOT NULL, articleKeys TEXT, providerIdentifier TEXT);
 
 	CREATE TABLE if not EXISTS storiesMetadata (key TEXT NOT NULL PRIMARY KEY, value TEXT);
 

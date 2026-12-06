@@ -5,7 +5,9 @@
 //  The Stories pane in Preferences: how long a story stays open to new
 //  articles, how readily coverage gaps are flagged, a button that opens
 //  the list of every feed's lean label, and the optional AI summaries
-//  (switch, API key and model). The pane is built in code.
+//  (Local, Claude or Disabled, and for Claude the API key and model). The
+//  pane is built in code. The Claude rows are shown only while Claude is
+//  chosen, so the pane changes height with the choice.
 //
 
 import AppKit
@@ -18,7 +20,15 @@ final class StoriesPreferencesViewController: NSViewController {
 	private let windowPopUpButton = NSPopUpButton(frame: NSRect.zero, pullsDown: false)
 	private let sensitivityPopUpButton = NSPopUpButton(frame: NSRect.zero, pullsDown: false)
 	private let sensitivityExplanationLabel = StoriesPreferencesViewController.explanationLabel("")
-	private let summariesCheckbox = NSButton(checkboxWithTitle: NSLocalizedString("Summarize stories with Claude", comment: "Stories preferences: checkbox that turns AI story summaries on"), target: nil, action: nil)
+	private let localSummariesButton = NSButton(radioButtonWithTitle: StorySummaryStrings.name(for: .local), target: nil, action: nil)
+	private let claudeSummariesButton = NSButton(radioButtonWithTitle: StorySummaryStrings.name(for: .claude), target: nil, action: nil)
+	private let disabledSummariesButton = NSButton(radioButtonWithTitle: StorySummaryStrings.name(for: .disabled), target: nil, action: nil)
+	/// Why Local cannot be chosen. Its row is hidden while Local can be.
+	private let localUnavailableLabel = StoriesPreferencesViewController.explanationLabel("")
+	private let summariesNoticeLabel = StoriesPreferencesViewController.explanationLabel("")
+	private var localUnavailableRow: NSGridRow?
+	/// The API key, the model and the model's explanation: shown only with Claude.
+	private var claudeRows = [NSGridRow]()
 	private let apiKeyField = NSSecureTextField(frame: NSRect.zero)
 	private let modelPopUpButton = NSPopUpButton(frame: NSRect.zero, pullsDown: false)
 	private var feedLeanLabelsSheetController: NSViewController?
@@ -48,14 +58,15 @@ final class StoriesPreferencesViewController: NSViewController {
 		sensitivityPopUpButton.target = self
 		sensitivityPopUpButton.action = #selector(sensitivityChanged(_:))
 
-		let summariesLabel = Self.rowLabel(NSLocalizedString("Summaries:", comment: "Stories preferences: label of the AI story summaries checkbox"))
-		let summariesNoticeLabel = Self.explanationLabel(StorySummaryStrings.notice)
+		let summariesLabel = Self.rowLabel(NSLocalizedString("Summaries:", comment: "Stories preferences: label of the choice of how AI story summaries are written"))
 		let apiKeyLabel = Self.rowLabel(NSLocalizedString("Anthropic API key:", comment: "Stories preferences: label of the Anthropic API key field"))
 		let modelLabel = Self.rowLabel(NSLocalizedString("Model:", comment: "Stories preferences: label of the Claude model popup for story summaries"))
 		let modelExplanationLabel = Self.explanationLabel(StorySummaryStrings.modelExplanation)
 
-		summariesCheckbox.target = self
-		summariesCheckbox.action = #selector(summariesEnabledChanged(_:))
+		for button in [localSummariesButton, claudeSummariesButton, disabledSummariesButton] {
+			button.target = self
+			button.action = #selector(summaryChoiceChanged(_:))
+		}
 
 		apiKeyField.placeholderString = NSLocalizedString("Paste your API key", comment: "Stories preferences: placeholder in the Anthropic API key field")
 		apiKeyField.cell?.sendsActionOnEndEditing = true
@@ -75,7 +86,10 @@ final class StoriesPreferencesViewController: NSViewController {
 			[NSGridCell.emptyContentView, sensitivityExplanationLabel],
 			[leanLabelsLabel, leanLabelsButton],
 			[NSGridCell.emptyContentView, leanLabelsExplanationLabel],
-			[summariesLabel, summariesCheckbox],
+			[summariesLabel, localSummariesButton],
+			[NSGridCell.emptyContentView, localUnavailableLabel],
+			[NSGridCell.emptyContentView, claudeSummariesButton],
+			[NSGridCell.emptyContentView, disabledSummariesButton],
 			[NSGridCell.emptyContentView, summariesNoticeLabel],
 			[apiKeyLabel, apiKeyField],
 			[modelLabel, modelPopUpButton],
@@ -91,8 +105,10 @@ final class StoriesPreferencesViewController: NSViewController {
 		gridView.row(at: 2).topPadding = 12.0
 		gridView.row(at: 4).topPadding = 12.0
 		gridView.row(at: 6).topPadding = 12.0
-		gridView.row(at: 8).topPadding = 6.0
-		gridView.row(at: 9).topPadding = 6.0
+		gridView.row(at: 11).topPadding = 6.0
+		gridView.row(at: 12).topPadding = 6.0
+		localUnavailableRow = gridView.row(at: 7)
+		claudeRows = [gridView.row(at: 11), gridView.row(at: 12), gridView.row(at: 13)]
 
 		// Show or hide the two smart feeds in the sidebar.
 		let sidebarLabel = Self.rowLabel(NSLocalizedString("Sidebar:", comment: "Stories preferences: label of the checkboxes that show the Stories and Coverage Gaps smart feeds"))
@@ -120,10 +136,24 @@ final class StoriesPreferencesViewController: NSViewController {
 		super.viewDidLoad()
 		updateUI()
 		view.sizeToFittingSize()
+		NotificationCenter.default.addObserver(self, selector: #selector(storySummaryDidChange(_:)), name: .StorySummaryDidChange, object: nil)
 	}
 
 	override func viewWillAppear() {
 		super.viewWillAppear()
+		updateUI()
+	}
+
+	override func viewDidAppear() {
+		super.viewDidAppear()
+		// The choice may have changed while the pane was not showing.
+		resizeToFitContent()
+	}
+
+	// MARK: - Notifications
+
+	/// The summary settings can also change in the introduction.
+	@objc func storySummaryDidChange(_ notification: Notification) {
 		updateUI()
 	}
 
@@ -148,8 +178,18 @@ final class StoriesPreferencesViewController: NSViewController {
 		updateUI()
 	}
 
-	@objc func summariesEnabledChanged(_ sender: Any?) {
-		StorySummarySettings.isEnabled = summariesCheckbox.state == .on
+	@objc func summaryChoiceChanged(_ sender: Any?) {
+		guard let button = sender as? NSButton else {
+			return
+		}
+		if button === localSummariesButton {
+			StorySummarySettings.choice = .local
+		} else if button === claudeSummariesButton {
+			StorySummarySettings.choice = .claude
+		} else if button === disabledSummariesButton {
+			StorySummarySettings.choice = .disabled
+		}
+		updateUI()
 	}
 
 	@objc func apiKeyChanged(_ sender: Any?) {
@@ -222,10 +262,47 @@ private extension StoriesPreferencesViewController {
 		showStoriesCheckbox.state = StorySettings.showStoriesFeed ? .on : .off
 		showCoverageGapsCheckbox.state = StorySettings.showCoverageGapsFeed ? .on : .off
 
-		summariesCheckbox.state = StorySummarySettings.isEnabled ? .on : .off
-		apiKeyField.stringValue = StorySummaryAPIKey.current ?? ""
+		let summaryChoice = StorySummarySettings.choice
+		let unavailableReason = StorySummarySettings.onDeviceAvailability.unavailableReason
+		localSummariesButton.state = summaryChoice == .local ? .on : .off
+		claudeSummariesButton.state = summaryChoice == .claude ? .on : .off
+		disabledSummariesButton.state = summaryChoice == .disabled ? .on : .off
+		// Local stays in the list when it cannot be used, dimmed, with the reason under it.
+		localSummariesButton.isEnabled = unavailableReason == nil
+		localUnavailableLabel.stringValue = unavailableReason.map { StorySummaryStrings.text(for: $0) } ?? ""
+		localUnavailableRow?.isHidden = unavailableReason == nil
+		summariesNoticeLabel.stringValue = StorySummaryStrings.explanation(for: summaryChoice)
+		for row in claudeRows {
+			row.isHidden = summaryChoice != .claude
+		}
+		// Leave the key alone while it is being typed.
+		if apiKeyField.currentEditor() == nil {
+			apiKeyField.stringValue = StorySummaryAPIKey.current ?? ""
+		}
 		if let modelIndex = SummaryModel.allCases.firstIndex(of: StorySummarySettings.model) {
 			modelPopUpButton.selectItem(at: modelIndex)
+		}
+		resizeToFitContent()
+	}
+
+	/// Makes the pane, and the Settings window when the pane is in it, as
+	/// tall as the rows now showing. The window's top edge stays in place.
+	func resizeToFitContent() {
+		guard isViewLoaded else {
+			return
+		}
+		let fittingHeight = view.fittingSize.height
+		if let window = view.window, let contentView = window.contentView, view.superview === contentView {
+			let heightChange = fittingHeight - contentView.frame.height
+			if abs(heightChange) > 0.5 {
+				var windowFrame = window.frame
+				windowFrame.size.height += heightChange
+				windowFrame.origin.y -= heightChange
+				window.setFrame(windowFrame, display: true, animate: false)
+			}
+		}
+		if abs(view.frame.height - fittingHeight) > 0.5 {
+			view.setFrameSize(NSSize(width: view.frame.width, height: fittingHeight))
 		}
 	}
 

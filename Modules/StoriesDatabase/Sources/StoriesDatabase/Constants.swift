@@ -41,6 +41,7 @@ enum DatabaseKey {
 	// summaries
 	static let articleKeysHash = "articleKeysHash"
 	static let articleKeys = "articleKeys"
+	static let providerIdentifier = "providerIdentifier"
 	static let modelIdentifier = "modelIdentifier"
 	static let summary = "summary"
 	static let dateCreated = "dateCreated"

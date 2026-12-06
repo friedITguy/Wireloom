@@ -54,14 +54,15 @@ public enum SummaryProviderChoice: String, CaseIterable, Sendable, Hashable {
 	///   - legacyIsEnabled: The earlier on/off setting, if the user ever
 	///     changed it. On becomes Claude and off becomes Disabled.
 	///   - isOnDeviceModelAvailable: Whether the on-device model can be
-	///     used now. It matters only when the user has chosen nothing.
-	public static func resolved(storedChoice: String?, legacyIsEnabled: Bool?, isOnDeviceModelAvailable: Bool) -> SummaryProviderChoice {
+	///     used now. It matters, and is worked out, only when the user has
+	///     chosen nothing.
+	public static func resolved(storedChoice: String?, legacyIsEnabled: Bool?, isOnDeviceModelAvailable: @autoclosure () -> Bool) -> SummaryProviderChoice {
 		if let storedChoice, let choice = SummaryProviderChoice(rawValue: storedChoice) {
 			return choice
 		}
 		if let legacyIsEnabled {
 			return legacyIsEnabled ? .claude : .disabled
 		}
-		return standard(isOnDeviceModelAvailable: isOnDeviceModelAvailable)
+		return standard(isOnDeviceModelAvailable: isOnDeviceModelAvailable())
 	}
 }
