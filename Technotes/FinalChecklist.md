@@ -89,7 +89,7 @@ Built in the plainest standard way and waiting for a yes, a no or a change.
 - **Distribution channel.** None chosen; the options are in `Releasing.md`. Every one needs a paid Apple Developer Program membership.
 - **Version number.** Still upstream's 7.4.
 - **GitHub Discussions.** Enable it and restore the forum item, or leave both off.
-- **Upstream Help items.** Keep or change "How to Support NetNewsWire", "Add NetNewsWire News Feed" and the links to NetNewsWire's help pages.
+- **Upstream Help items.** Keep or change "How to Support NetNewsWire" and "Add NetNewsWire News Feed". Wireloom Help now opens Wireloom's own user guide.
 - **GitHub Actions.** The workflow is ready to run on `wireloom` with unsigned builds only; turn Actions on for the fork if wanted.
 - **Documents to read.** `README.md`, `Technotes/UserGuide.md`, `Technotes/privacypolicy.markdown`, `Technotes/ReleaseNotes-Wireloom.md`, `CONTRIBUTING.md`. They carry the project's name and were not reviewed by the owner.
 

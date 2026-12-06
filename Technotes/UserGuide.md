@@ -1,6 +1,6 @@
 # Wireloom user guide
 
-Wireloom is a feed reader for Mac, iPhone and iPad. It is built on NetNewsWire and works the same way: you subscribe to feeds, and it shows you their articles. Everything in NetNewsWire's own help applies, and the Help menu links to it.
+Wireloom is a feed reader for Mac, iPhone and iPad. It is built on NetNewsWire and works the same way: you subscribe to feeds, and it shows you their articles. For subscribing to feeds, reading, accounts, themes and everything else the two apps share, see [NetNewsWire's help](https://netnewswire.com/help/).
 
 This guide covers what Wireloom adds:
 

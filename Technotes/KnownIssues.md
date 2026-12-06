@@ -17,7 +17,7 @@ What is unfinished, unverified or limited in Wireloom, gathered from the plan an
 - **The introduction** can be reopened on iOS from Settings > Stories > How Stories Work. On the Mac it can only be reopened from the Debug menu.
 - **Lean colour contrast.** Three light-mode lean colours (Lean Left, Center, Lean Right) have less than 3:1 contrast against white. No text is drawn in those colours, and the coverage is always available in words.
 - The Mac Advanced settings still show NetNewsWire's update controls (release or test builds, check automatically). They do nothing, because updates are off.
-- The Help menu still has upstream items: NetNewsWire's help pages, "How to Support NetNewsWire" and "Add NetNewsWire News Feed". The forum item was removed, because the repository has no Discussions; add it back if Discussions is turned on.
+- Wireloom Help opens Wireloom's user guide on GitHub, which links to NetNewsWire's help for the shared features. The help buttons in a few secondary windows (activity log, error log, account statistics) still open NetNewsWire's help pages. The Help menu still has two upstream items: "How to Support NetNewsWire" and "Add NetNewsWire News Feed". The forum item was removed, because the repository has no Discussions; add it back if Discussions is turned on.
 - The first launch subscribes to the NetNewsWire Blog, as the only default feed.
 
 ## Stories and coverage
