@@ -12,7 +12,7 @@ import WidgetKit
 import SwiftUI
 
 struct TopStoriesWidget: Widget {
-	let kind: String = "io.avlsys.Wireloom.TopStoriesWidget"
+	let kind: String = "io.lionsharetech.Wireloom.TopStoriesWidget"
 
 	var body: some WidgetConfiguration {
 
