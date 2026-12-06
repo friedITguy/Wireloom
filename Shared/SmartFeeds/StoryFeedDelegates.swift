@@ -3,8 +3,8 @@
 //  Wireloom
 //
 //  The Stories and Coverage Gaps smart feeds. Each lists one article per
-//  story, the story's lead article, so the ordinary article timeline shows
-//  them. The other sources are in the article's Coverage section.
+//  story, the story's most recent article, so the ordinary article timeline
+//  shows them and its date order is the order of the stories' latest activity. The other sources are in the article's Coverage section.
 //
 
 import Foundation
@@ -33,13 +33,14 @@ import StoryKit
 		}
 	}
 
-	/// The article that stands for each story: its earliest article in an
-	/// active account. Article IDs by account ID.
+	/// The article that stands for each story: its most recent article in an
+	/// active account, so the date a row shows is the date it is sorted by.
+	/// Article IDs by account ID.
 	func leadArticleIDsByAccountID() -> [String: Set<String>] {
 		let activeAccountIDs = Set(AccountManager.shared.activeAccounts.map { $0.accountID })
 		var articleIDsByAccountID = [String: Set<String>]()
 		for story in stories {
-			guard let leadMember = story.members.first(where: { activeAccountIDs.contains($0.accountID) }) else {
+			guard let leadMember = story.members.last(where: { activeAccountIDs.contains($0.accountID) }) else {
 				continue
 			}
 			articleIDsByAccountID[leadMember.accountID, default: []].insert(leadMember.articleID)

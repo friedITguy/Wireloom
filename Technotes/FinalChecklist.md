@@ -76,8 +76,8 @@ Built in the plainest standard way and waiting for a yes, a no or a change.
 
 **Other interface additions**
 - Mac column layout: a "Coverage" column, always present, 150 points wide, not sortable.
-- Stories ordering: by most recent article; a row still shows its lead article's own date.
-- Mark All as Read marks only the listed lead articles.
+- Stories ordering: each story is listed by its most recent article, so the date shown is the date sorted by. A read story shows as unread again when a new source covers it.
+- Mark All as Read marks only the listed articles, one per story.
 - Settings: a "Sidebar:" row on the Mac with "Show Stories" and "Show Coverage Gaps"; the same two toggles on iOS; a "How Stories Work" row on iOS.
 - The forum item is removed from the Mac Help menu and iOS Settings.
 

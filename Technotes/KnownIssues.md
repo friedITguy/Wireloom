@@ -12,8 +12,8 @@ What is unfinished, unverified or limited in Wireloom, gathered from the plan an
 ## Interface
 
 - **Mac column layout.** The multi-column article list shows story coverage in its own "Coverage" column, which is always present and does not sort.
-- **Order of the Stories list.** When sorted by date, Stories and Coverage Gaps are ordered by each story's most recent article, but each row still shows its lead (earliest) article's own date, so the dates down the list are not strictly in order.
-- **Mark All as Read** in Stories and Coverage Gaps marks only the listed lead articles, not the other sources' articles in those stories.
+- **Stories list.** Each story is listed by its most recent article. When another source covers the story, the row changes to that newer article, so a story you have read shows as unread again.
+- **Mark All as Read** in Stories and Coverage Gaps marks only the listed articles (the most recent one in each story), not the other sources' articles in those stories.
 - **The introduction** can be reopened on iOS from Settings > Stories > How Stories Work. On the Mac it can only be reopened from the Debug menu.
 - **Lean colour contrast.** Three light-mode lean colours (Lean Left, Center, Lean Right) have less than 3:1 contrast against white. No text is drawn in those colours, and the coverage is always available in words.
 - The Mac Advanced settings still show NetNewsWire's update controls (release or test builds, check automatically). They do nothing, because updates are off.
@@ -49,4 +49,4 @@ See `StoryPipelinePerformance.md` for detail. In short:
 
 - Stories from the last 30 days, with each article's title and up to 400 characters of text, are kept in memory.
 - Once an hour, maintenance loads every tracked article (up to 30 days of them) from the articles databases to check it still exists.
-- The Stories and Coverage Gaps unread counts load the lead article of every story, for each account, whenever stories change.
+- The Stories and Coverage Gaps unread counts load the listed article of every story, for each account, whenever stories change.

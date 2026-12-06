@@ -30,7 +30,7 @@ The first time Wireloom runs, it groups the articles you already have from insid
 
 ### The Stories list
 
-In the sidebar, **Stories** lists one article for each multi-source story: the story's earliest article. When sorted by date, stories are ordered by their most recent article, so a story that is still growing stays near the top. Select it to read it; the other sources are in its Coverage section (see below).
+In the sidebar, **Stories** lists one article for each multi-source story: the story's most recent article. Sorted by date, a story that is still growing stays near the top, and it shows as unread again when a new source covers it. Select it to read it; the other sources are in its Coverage section (see below).
 
 ### The coverage line
 

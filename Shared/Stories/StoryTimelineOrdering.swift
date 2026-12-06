@@ -3,10 +3,9 @@
 //  Wireloom
 //
 //  The order of the Stories and Coverage Gaps timelines. Each row is a
-//  story's lead article, its earliest, but a story matters most when
-//  something new has been published about it. So when one of those smart
-//  feeds is sorted by date, its rows are ordered by each story's latest
-//  article rather than by the lead article's own date.
+//  story's most recent article. When one of those smart feeds is sorted by
+//  date, its rows are ordered by each story's latest article, which is
+//  normally the date the row shows.
 //
 //  Every other timeline, and every other sort, is ordered as usual.
 //

@@ -44,8 +44,8 @@ import StoryKit
 
 		var widgetStories = [WidgetStory]()
 		for story in ranked(StoryCoordinator.shared.multiSourceStories, now: now) {
-			// The same lead article the Stories smart feed lists: the earliest in an active account, in a feed still subscribed.
-			guard let leadMember = story.members.first(where: { activeAccountsByID[$0.accountID] != nil }),
+			// The same article the Stories smart feed lists: the most recent in an active account, in a feed still subscribed.
+			guard let leadMember = story.members.last(where: { activeAccountsByID[$0.accountID] != nil }),
 				  let account = activeAccountsByID[leadMember.accountID],
 				  account.existingFeed(withURL: leadMember.feedID) != nil else {
 				continue
