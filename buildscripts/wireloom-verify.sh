@@ -20,6 +20,10 @@ out_dir="$repo_root/.verify"
 report="$repo_root/verify-report.txt"
 mkdir -p "$out_dir"
 
+derived_data="$HOME/Library/Caches/wireloom-verify/DerivedData"
+# An earlier version of this script built inside the repository. Remove that copy.
+rm -rf "$out_dir/DerivedData"
+
 ios_destination="${IOS_DESTINATION:-platform=iOS Simulator,name=iPhone 17}"
 mac_destination="${MAC_DESTINATION:-platform=macOS,arch=$(uname -m)}"
 
@@ -80,8 +84,9 @@ run_xcodebuild_stage() {
 	echo "Running $name tests (full log: .verify/$name.log) ..."
 	# Build into the script's own DerivedData. These builds are unsigned, and sharing
 	# Xcode's default DerivedData leaves an unsigned test bundle inside the app, which
-	# then makes a signed Run from Xcode fail at CodeSign.
-	xcodebuild "$@" -derivedDataPath "$out_dir/DerivedData" -resultBundlePath "$bundle" test > "$log" 2>&1
+	# then makes a signed Run from Xcode fail at CodeSign. It lives outside the
+	# repository so SwiftLint does not lint the package checkouts inside it.
+	xcodebuild "$@" -derivedDataPath "$derived_data" -resultBundlePath "$bundle" test > "$log" 2>&1
 	local status=$?
 
 	local warning_status=0
