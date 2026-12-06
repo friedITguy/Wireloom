@@ -3,9 +3,12 @@
 //  Wireloom
 //
 //  The introduction on Mac: a sheet on the main window with the three
-//  topics, a button that opens the Feed Lean Labels list, and Done. It is
-//  shown once, at the first launch with stories, and can be opened again
-//  from the Debug menu.
+//  topics, a button that opens the Feed Lean Labels list, and Continue,
+//  followed by a second sheet where the user chooses how AI summaries are
+//  written (StorySummaryIntroductionSheet.swift). It is shown once, at the
+//  first launch with stories, and can be opened again from the Debug menu.
+//  People who saw the introduction before it had the summary sheet are
+//  shown that sheet once, by itself.
 //
 
 import AppKit
@@ -14,8 +17,9 @@ import RSCore
 
 @MainActor enum StoryIntroductionSheet {
 
-	/// Shows the introduction as a sheet on `window`. Returns false, and
-	/// shows nothing, when the window already has a sheet.
+	/// Shows the introduction as a sheet on `window`, and the summary sheet
+	/// after it. Returns false, and shows nothing, when the window already
+	/// has a sheet.
 	@discardableResult static func present(on window: NSWindow) -> Bool {
 		guard window.attachedSheet == nil else {
 			return false
@@ -31,22 +35,32 @@ import RSCore
 		Task { @MainActor in
 			let response = await window.beginSheet(sheetWindow)
 			// The introduction is gone by now, so the list can take its place.
-			if response == .continue {
-				presentFeedLeanLabels(on: window)
+			if response == .continue, window.attachedSheet == nil {
+				let labelsView = FeedLeanLabelsSheetView(done: { [weak window] in
+					endSheet(of: window, returnCode: .OK)
+				})
+				_ = await window.beginSheet(makeSheetWindow(rootView: labelsView))
 			}
+			// Last, how summaries are written.
+			presentSummaryChoice(on: window)
 		}
 		return true
 	}
 
-	/// Shows the Feed Lean Labels list as a sheet on `window`.
-	static func presentFeedLeanLabels(on window: NSWindow) {
+	/// Shows the sheet where the user chooses how AI summaries are written,
+	/// and records that it was shown. Returns false, and shows nothing,
+	/// when the window already has a sheet.
+	@discardableResult static func presentSummaryChoice(on window: NSWindow) -> Bool {
 		guard window.attachedSheet == nil else {
-			return
+			return false
 		}
-		let sheetView = FeedLeanLabelsSheetView(done: { [weak window] in
+		let model = StorySummaryChoiceModel()
+		let sheetView = StorySummaryIntroductionSheetView(model: model, localUnavailableText: model.localUnavailableText, done: { [weak window] in
 			endSheet(of: window, returnCode: .OK)
 		})
 		window.beginSheet(makeSheetWindow(rootView: sheetView))
+		StorySummaryIntroduction.wasShown = true
+		return true
 	}
 }
 
@@ -99,7 +113,7 @@ struct StoryIntroductionSheetView: View {
 				Button {
 					done()
 				} label: {
-					Text("Done", comment: "Done")
+					Text("Continue", comment: "Introduction: button that goes on to the next screen")
 				}
 				.keyboardShortcut(.defaultAction)
 			}
@@ -117,7 +131,8 @@ struct StoryIntroductionSheetView: View {
 extension AppDelegate {
 
 	/// Adds Show Introduction to the end of the Debug menu, and shows the
-	/// introduction on `window` if it has never been shown.
+	/// introduction on `window` if it has never been shown. If it has, but
+	/// from before it had the summary sheet, shows that sheet by itself.
 	func prepareStoryIntroduction(window: NSWindow?) {
 		if let debugMenu = debugMenuItem?.submenu {
 			let item = NSMenuItem(title: "Show Introduction", action: #selector(showStoryIntroduction(_:)), keyEquivalent: "")
@@ -125,13 +140,21 @@ extension AppDelegate {
 			debugMenu.addItem(item)
 		}
 
-		guard !StoryIntroduction.wasShown, !Platform.isRunningUnitTests, let window else {
+		guard !Platform.isRunningUnitTests, let window else {
+			return
+		}
+		let needsIntroduction = !StoryIntroduction.wasShown
+		guard needsIntroduction || !StorySummaryIntroduction.wasShown else {
 			return
 		}
 		// After launch has finished, when the main window is on screen.
 		Task { @MainActor in
-			if StoryIntroductionSheet.present(on: window) {
-				StoryIntroduction.wasShown = true
+			if needsIntroduction {
+				if StoryIntroductionSheet.present(on: window) {
+					StoryIntroduction.wasShown = true
+				}
+			} else {
+				StoryIntroductionSheet.presentSummaryChoice(on: window)
 			}
 		}
 	}

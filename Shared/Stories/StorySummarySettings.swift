@@ -2,9 +2,9 @@
 //  StorySummarySettings.swift
 //  Wireloom
 //
-//  The story summary settings: whether summaries are on (off by default),
-//  which Claude model writes them, and the user's Anthropic API key, which
-//  is kept in the keychain.
+//  The story summary settings: how summaries are written (on this device,
+//  with Claude, or not at all), which Claude model writes them, and the
+//  user's Anthropic API key, which is kept in the keychain.
 //
 
 import Foundation
@@ -18,21 +18,39 @@ extension Notification.Name {
 
 @MainActor enum StorySummarySettings {
 
-	private static let isEnabledKey = "storySummariesEnabled"
+	private static let choiceKey = "storySummaryProvider"
+	/// The on/off switch this choice replaced. It is read, never written:
+	/// on becomes Claude and off becomes Disabled, for whoever changed it.
+	private static let legacyIsEnabledKey = "storySummariesEnabled"
 	private static let modelKey = "storySummaryModel"
 
-	/// Off by default. While it is off, Wireloom sends nothing to Anthropic.
-	static var isEnabled: Bool {
+	/// How summaries are written. Until the user chooses, this is Local
+	/// when the on-device model can be used and Claude when it cannot.
+	/// Neither sends anything by itself: Local never does, and Claude does
+	/// only with a stored key, when the user chooses Summarize.
+	///
+	/// Setting it stores the choice, even when it is the one already in effect.
+	static var choice: SummaryProviderChoice {
 		get {
-			UserDefaults.standard.bool(forKey: isEnabledKey)
+			let defaults = UserDefaults.standard
+			return SummaryProviderChoice.resolved(
+				storedChoice: defaults.string(forKey: choiceKey),
+				legacyIsEnabled: defaults.object(forKey: legacyIsEnabledKey) as? Bool,
+				isOnDeviceModelAvailable: onDeviceAvailability.isAvailable
+			)
 		}
 		set {
-			guard newValue != isEnabled else {
-				return
+			let previousChoice = choice
+			UserDefaults.standard.set(newValue.rawValue, forKey: choiceKey)
+			if newValue != previousChoice {
+				StorySummaryController.shared.settingsDidChange()
 			}
-			UserDefaults.standard.set(newValue, forKey: isEnabledKey)
-			StorySummaryController.shared.settingsDidChange()
 		}
+	}
+
+	/// Whether Apple's on-device model can be used right now, and if not, why.
+	static var onDeviceAvailability: OnDeviceModelAvailability {
+		OnDeviceSummaryModel.availability
 	}
 
 	static var model: SummaryModel {
@@ -94,15 +112,90 @@ extension Notification.Name {
 	}
 }
 
-/// Text the summary settings show on both platforms.
+/// Text the summary settings and the summary introduction show on both platforms.
 @MainActor enum StorySummaryStrings {
 
-	/// What turning summaries on sends, and to whom.
-	static var notice: String {
-		NSLocalizedString("When this is on, choosing Summarize in an article’s Coverage section sends that story’s headlines and article excerpts, with their source names and lean labels, to Anthropic. The request uses your own API key and is billed to your Anthropic account. Nothing is sent while this is off. Summaries are written by AI and can contain mistakes.", comment: "Stories settings: notice under the AI story summaries switch")
+	/// The name of a choice, as the settings and the introduction show it.
+	static func name(for choice: SummaryProviderChoice) -> String {
+		switch choice {
+		case .local:
+			NSLocalizedString("Local", comment: "Story summaries: the choice that writes summaries on this device")
+		case .claude:
+			NSLocalizedString("Claude", comment: "Story summaries: the choice that writes summaries with Anthropic’s Claude")
+		case .disabled:
+			NSLocalizedString("Disabled", comment: "Story summaries: the choice that turns summaries off")
+		}
+	}
+
+	/// What a choice means: where summaries are written and what, if anything, is sent.
+	static func explanation(for choice: SummaryProviderChoice) -> String {
+		switch choice {
+		case .local:
+			localNotice
+		case .claude:
+			claudeNotice
+		case .disabled:
+			disabledNotice
+		}
+	}
+
+	static var localNotice: String {
+		NSLocalizedString("Summaries are written on this device by Apple’s on-device model. Nothing is sent anywhere. Summaries are written by AI and can contain mistakes.", comment: "Story summaries: explains the Local choice")
+	}
+
+	/// What choosing Summarize sends with Claude, and to whom.
+	static var claudeNotice: String {
+		NSLocalizedString("Choosing Summarize in an article’s Coverage section sends that story’s headlines and article excerpts, with their source names and lean labels, to Anthropic. The request uses your own API key and is billed to your Anthropic account. Nothing is sent until you choose Summarize. Summaries are written by AI and can contain mistakes.", comment: "Story summaries: explains the Claude choice")
+	}
+
+	static var disabledNotice: String {
+		NSLocalizedString("Summaries are off.", comment: "Story summaries: explains the Disabled choice")
 	}
 
 	static var modelExplanation: String {
 		NSLocalizedString("More capable models write better summaries and cost more for each one. Claude Haiku 5.5 costs the least; Claude Fable 5.2 costs the most.", comment: "Stories settings: explains the choice of Claude model for story summaries")
+	}
+
+	/// Why the Local choice cannot be used on this device right now.
+	static func text(for reason: OnDeviceModelUnavailableReason) -> String {
+		switch reason {
+		case .deviceNotSupported:
+			return NSLocalizedString("This device does not support Apple Intelligence.", comment: "Story summaries: why Local is unavailable: the device is not supported")
+		case .systemTooOld:
+			#if os(macOS)
+			return NSLocalizedString("Local summaries need macOS 26 or later.", comment: "Story summaries: why Local is unavailable: the Mac’s system is too old")
+			#else
+			return NSLocalizedString("Local summaries need iOS 26 or later.", comment: "Story summaries: why Local is unavailable: the device’s system is too old")
+			#endif
+		case .appleIntelligenceOff:
+			#if os(macOS)
+			return NSLocalizedString("Apple Intelligence is turned off. Turn it on in System Settings.", comment: "Story summaries: why Local is unavailable on a Mac: Apple Intelligence is off")
+			#else
+			return NSLocalizedString("Apple Intelligence is turned off. Turn it on in Settings.", comment: "Story summaries: why Local is unavailable on an iPhone or iPad: Apple Intelligence is off")
+			#endif
+		case .modelNotReady:
+			return NSLocalizedString("Apple’s on-device model is still downloading. Try again later.", comment: "Story summaries: why Local is unavailable: the model is not ready yet")
+		case .other:
+			return NSLocalizedString("Apple’s on-device model is not available right now.", comment: "Story summaries: why Local is unavailable: another reason")
+		}
+	}
+
+	// MARK: Introduction
+
+	static var introductionTitle: String {
+		NSLocalizedString("AI Summaries", comment: "Title of the introduction screen where the user chooses how story summaries are written")
+	}
+
+	static var introductionText: String {
+		NSLocalizedString("Wireloom can write a short summary of a story when you choose Summarize in an article’s Coverage section. Choose how summaries are written.", comment: "Story summaries introduction: the text above the choice")
+	}
+
+	/// Where the same settings are, named exactly.
+	static var introductionSettingsNote: String {
+		#if os(macOS)
+		return NSLocalizedString("You can change these settings at any time in Wireloom > Settings > Stories.", comment: "Story summaries introduction on Mac: where the settings are")
+		#else
+		return NSLocalizedString("You can change these settings at any time in Settings > Stories.", comment: "Story summaries introduction on iOS: where the settings are")
+		#endif
 	}
 }

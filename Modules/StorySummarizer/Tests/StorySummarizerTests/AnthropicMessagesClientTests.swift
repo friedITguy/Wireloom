@@ -28,7 +28,7 @@ import Testing
 
 		let body = try jsonObject(urlRequest.httpBody)
 		#expect(body["model"] as? String == "claude-opus-5-5")
-		#expect(body["max_tokens"] as? Int == SummaryLimits.maximumOutputTokens)
+		#expect(body["max_tokens"] as? Int == SummaryLimits.claude.maximumOutputTokens)
 		#expect(body["system"] as? String == "System")
 		#expect(body["fallbacks"] as? String == "default")
 		let outputConfig = try #require(body["output_config"] as? [String: Any])
@@ -52,6 +52,14 @@ import Testing
 		let body = try jsonObject(urlRequest.httpBody)
 		#expect(body["fallbacks"] == nil)
 		#expect(body["model"] as? String == "claude-haiku-5-5")
+	}
+
+	@Test func aRequestWithoutAClaudeModelIsNotBuilt() {
+		let request = SummaryRequest(model: nil, systemPrompt: "Instructions", userMessage: "Articles")
+
+		#expect(throws: StorySummaryError.invalidRequest) {
+			try AnthropicMessagesClient.urlRequest(for: request, apiKey: testKey)
+		}
 	}
 
 	@Test func theKeyIsNotInTheBody() throws {

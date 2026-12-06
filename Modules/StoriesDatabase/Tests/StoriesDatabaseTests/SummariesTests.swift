@@ -13,8 +13,8 @@ import StoriesDatabase
 
 	private let database = StoriesDatabase(databasePath: ":memory:")
 
-	private func makeRecord(_ storyID: String, articleKeys: Set<ArticleKey>, summary: String = "The bank raised rates.", model: String = "claude-haiku-5-5") -> StorySummaryRecord {
-		StorySummaryRecord(storyID: storyID, articleKeys: articleKeys, modelIdentifier: model, summary: summary, dateCreated: referenceDate)
+	private func makeRecord(_ storyID: String, articleKeys: Set<ArticleKey>, summary: String = "The bank raised rates.", provider: String = "anthropic", model: String = "claude-haiku-5-5") -> StorySummaryRecord {
+		StorySummaryRecord(storyID: storyID, articleKeys: articleKeys, providerIdentifier: provider, modelIdentifier: model, summary: summary, dateCreated: referenceDate)
 	}
 
 	private func saveTwoSourceStory(_ storyID: String = "story-1") async throws -> Story {
@@ -78,8 +78,47 @@ import StoriesDatabase
 		#expect(await database.fetchSummary(forStoryID: story.id) == nil)
 	}
 
-	/// A database made before summaries stored their article keys gains the
-	/// column when it is opened.
+	@Test func theProviderRoundTrips() async throws {
+		let story = try await saveTwoSourceStory()
+		let record = makeRecord(story.id, articleKeys: Set(story.members.map(\.id)), provider: "apple-on-device", model: "apple-system-language-model")
+
+		#expect(await database.saveSummary(record))
+		let fetched = await database.fetchSummary(forStoryID: story.id)
+		#expect(fetched?.providerIdentifier == "apple-on-device")
+		#expect(fetched?.modelIdentifier == "apple-system-language-model")
+		#expect(fetched == record)
+	}
+
+	/// A summary stored before providers were recorded reads as Claude's,
+	/// which every summary was until then.
+	@Test func aSummaryWithoutAProviderReadsAsAnthropics() async throws {
+		let path = FileManager.default.temporaryDirectory.appendingPathComponent("StoriesDatabase-\(UUID().uuidString).sqlite3").path
+		defer {
+			try? FileManager.default.removeItem(atPath: path)
+		}
+
+		var handle: OpaquePointer?
+		try #require(sqlite3_open(path, &handle) == SQLITE_OK)
+		let earlierSchema = """
+		CREATE TABLE stories (storyID TEXT NOT NULL PRIMARY KEY, startDate REAL NOT NULL, endDate REAL NOT NULL, articleCount INTEGER NOT NULL DEFAULT 0, sourceCount INTEGER NOT NULL DEFAULT 0);
+		CREATE TABLE summaries (storyID TEXT NOT NULL PRIMARY KEY, articleKeysHash TEXT NOT NULL, modelIdentifier TEXT NOT NULL, summary TEXT NOT NULL, dateCreated REAL NOT NULL, articleKeys TEXT);
+		INSERT INTO summaries (storyID, articleKeysHash, modelIdentifier, summary, dateCreated, articleKeys) VALUES ('story-1', 'hash', 'claude-opus-5-5', 'An earlier summary.', 800000000, '[]');
+		"""
+		let createResult = sqlite3_exec(handle, earlierSchema, nil, nil, nil)
+		sqlite3_close(handle)
+		try #require(createResult == SQLITE_OK)
+
+		let upgradedDatabase = StoriesDatabase(databasePath: path)
+		let fetched = await upgradedDatabase.fetchSummary(forStoryID: "story-1")
+
+		#expect(fetched?.summary == "An earlier summary.")
+		#expect(fetched?.modelIdentifier == "claude-opus-5-5")
+		#expect(fetched?.providerIdentifier == StorySummaryRecord.earliestProviderIdentifier)
+		#expect(StorySummaryRecord.earliestProviderIdentifier == "anthropic")
+	}
+
+	/// A database made before summaries stored their article keys and
+	/// their provider gains both columns when it is opened.
 	@Test func anOlderSummariesTableGainsTheArticleKeysColumn() async throws {
 		let path = FileManager.default.temporaryDirectory.appendingPathComponent("StoriesDatabase-\(UUID().uuidString).sqlite3").path
 		defer {

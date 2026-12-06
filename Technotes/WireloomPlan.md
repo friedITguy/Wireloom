@@ -64,7 +64,7 @@ UI (identical concepts on both platforms):
 - Lean picker in the feed inspector (`Mac/Inspector/FeedInspectorViewController.swift`, `iOS/Inspector/FeedInspectorViewController.swift`), with "suggested" shown distinctly until confirmed, plus a bulk "label my feeds" screen.
 - Timeline rows gain a small coverage bar and source count when the article belongs to a multi-source story (`Mac/MainWindow/Timeline/`, `iOS/MainTimeline/`).
 - Article view gains a "Coverage" section (other sources grouped by lean, headline and excerpt, click to open) appended by `Shared/Article Rendering/ArticleRenderer.swift` so it works with every existing theme; optional summary shown there.
-- Settings: clustering window, coverage gap sensitivity, LLM key and an explicit notice that article text leaves the device when summaries are on (off by default).
+- Settings: clustering window, coverage gap sensitivity, LLM key and an explicit notice that article text leaves the device when summaries are on (off by default). Changed on 2026-12-06: summaries are a three-way choice of Local (Apple's on-device model, nothing leaves the device), Claude or Disabled, with Local preselected where the on-device model is available and Claude elsewhere. Nothing is sent unless the choice is Claude, a key is stored and the user chooses Summarize.
 
 ## Team structure
 

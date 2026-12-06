@@ -5,8 +5,9 @@
 
 import Foundation
 
-/// Why a summary could not be made. The app turns these into messages; none
-/// of them carries the API key or a request or response body.
+/// Why a summary could not be made, by Claude or by the on-device model.
+/// The app turns these into messages; none of them carries the API key or
+/// a request or response body.
 public enum StorySummaryError: Error, Sendable, Hashable {
 
 	/// No API key is stored. Nothing was sent.
@@ -43,4 +44,13 @@ public enum StorySummaryError: Error, Sendable, Hashable {
 	case truncated
 	/// The reply had no text.
 	case emptyResponse
+
+	/// The on-device model cannot be used right now. Nothing was sent anywhere.
+	case onDeviceModelUnavailable(OnDeviceModelUnavailableReason)
+	/// The story's text did not fit the on-device model's context window.
+	case contextWindowExceeded
+	/// The on-device model does not support a language in the request.
+	case unsupportedLanguage
+	/// Another failure of the on-device model.
+	case onDeviceFailure
 }

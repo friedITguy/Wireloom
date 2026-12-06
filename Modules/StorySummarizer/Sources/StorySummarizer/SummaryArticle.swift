@@ -7,23 +7,54 @@ import Foundation
 import StoryKit
 
 /// Caps on what one summary request sends, so a large story costs little
-/// and never comes near the model's context window.
-public enum SummaryLimits {
+/// and never comes near the model's context window. Each provider has its
+/// own: `claude` for the Anthropic API, `onDevice` for Apple's on-device
+/// model, which takes far less text.
+public struct SummaryLimits: Sendable, Hashable {
 
 	/// At most this many sources (one article each) go into a request.
-	public static let maximumSources = 12
+	public let maximumSources: Int
 	/// Longer headlines are cut to this many characters.
-	public static let maximumHeadlineLength = 300
+	public let maximumHeadlineLength: Int
 	/// Longer excerpts are cut to this many characters.
-	public static let maximumLeadTextLength = 1_200
+	public let maximumLeadTextLength: Int
 	/// Headlines and excerpts together stay under this many characters;
 	/// excerpts are shortened evenly to fit.
-	public static let maximumTotalTextLength = 16_000
+	public let maximumTotalTextLength: Int
 	/// Every excerpt keeps at least this many characters, even when that
 	/// takes the total a little over `maximumTotalTextLength`.
-	public static let minimumLeadTextLength = 200
-	/// The most the model may write, thinking included.
-	public static let maximumOutputTokens = 4_096
+	public let minimumLeadTextLength: Int
+	/// The most the model may write, thinking included. For the on-device
+	/// model this is the room the limits leave for the reply; the model is
+	/// asked for under 150 words and is not cut off at this number.
+	public let maximumOutputTokens: Int
+
+	public init(maximumSources: Int, maximumHeadlineLength: Int, maximumLeadTextLength: Int, maximumTotalTextLength: Int, minimumLeadTextLength: Int, maximumOutputTokens: Int) {
+		self.maximumSources = maximumSources
+		self.maximumHeadlineLength = maximumHeadlineLength
+		self.maximumLeadTextLength = maximumLeadTextLength
+		self.maximumTotalTextLength = maximumTotalTextLength
+		self.minimumLeadTextLength = minimumLeadTextLength
+		self.maximumOutputTokens = maximumOutputTokens
+	}
+
+	/// For Claude, through the Anthropic API.
+	public static let claude = SummaryLimits(maximumSources: 12, maximumHeadlineLength: 300, maximumLeadTextLength: 1_200, maximumTotalTextLength: 16_000, minimumLeadTextLength: 200, maximumOutputTokens: 4_096)
+
+	/// For Apple's on-device model, whose context window is 4,096 tokens
+	/// for instructions, prompt and reply together (Apple's documentation
+	/// for the Foundation Models framework). A token is three to four
+	/// characters in languages like English. At three characters a token,
+	/// the largest request these limits allow is about 1,500 tokens of
+	/// articles and 450 of instructions, which leaves the reply its 500
+	/// and about 1,600 spare. Six sources is one for each of the five lean
+	/// positions and one unlabelled.
+	public static let onDevice = SummaryLimits(maximumSources: 6, maximumHeadlineLength: 150, maximumLeadTextLength: 400, maximumTotalTextLength: 3_300, minimumLeadTextLength: 120, maximumOutputTokens: 500)
+
+	/// For one more try on device after the model reports that a request
+	/// did not fit, as can happen in languages that take a token for each
+	/// character. The same sources, with much shorter text.
+	public static let onDeviceReduced = SummaryLimits(maximumSources: 6, maximumHeadlineLength: 100, maximumLeadTextLength: 160, maximumTotalTextLength: 1_300, minimumLeadTextLength: 60, maximumOutputTokens: 500)
 }
 
 /// One article as a summary request sees it: its source, the source's lean
@@ -64,7 +95,7 @@ public extension SummaryArticle {
 	///
 	/// `sourceNames` and `leanLabels` are keyed by a member's `feedID`. A
 	/// source missing from `sourceNames` is named by its URL's host.
-	static func articles(for story: Story, sourceNames: [String: String], leanLabels: [String: LeanLabel], limit: Int = SummaryLimits.maximumSources) -> [SummaryArticle] {
+	static func articles(for story: Story, sourceNames: [String: String], leanLabels: [String: LeanLabel], limit: Int = SummaryLimits.claude.maximumSources) -> [SummaryArticle] {
 		guard limit > 0 else {
 			return []
 		}

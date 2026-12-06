@@ -14,7 +14,7 @@ It reads [RSS](https://cyber.harvard.edu/rss/rss.html), [Atom](https://datatrack
 
 All of this works on your device, from your own feeds. The [user guide](Technotes/UserGuide.md) explains each feature and its limits.
 
-An optional feature summarises a story with Anthropic's Claude, using your own API key. It is off unless you turn it on, and nothing is sent until you ask for a summary.
+An optional feature writes a short AI summary of a story when you ask for one: on your device with Apple's on-device model, where the device has it (nothing is sent anywhere), or with Anthropic's Claude, using your own API key. You choose which, or turn summaries off, in the Stories settings.
 
 ## Based on NetNewsWire
 
@@ -38,7 +38,7 @@ You need a Mac with Xcode 26 and, to run the checks, SwiftLint.
 
 ## Privacy
 
-Wireloom has no accounts, analytics or crash reporting, and its makers receive no data from it. Stories and coverage are worked out on your device. The app connects to your feeds' servers, to any sync service you add, and, only if you turn summaries on, to Anthropic. See the [privacy policy](Technotes/privacypolicy.markdown).
+Wireloom has no accounts, analytics or crash reporting, and its makers receive no data from it. Stories and coverage are worked out on your device. The app connects to your feeds' servers, to any sync service you add, and to Anthropic only if you choose Claude for summaries, enter your own API key and ask for a summary. See the [privacy policy](Technotes/privacypolicy.markdown).
 
 ## Status
 

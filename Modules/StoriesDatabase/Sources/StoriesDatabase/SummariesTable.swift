@@ -8,22 +8,30 @@ import RSDatabase
 import RSDatabaseObjC
 import StoryKit
 
-/// A story's stored summary: its text, the model that wrote it, and every
-/// article the story had when it was written, so the app can tell whether
-/// the story has changed since.
+/// A story's stored summary: its text, the provider and model that wrote
+/// it, and every article the story had when it was written, so the app can
+/// tell whether the story has changed since.
 public struct StorySummaryRecord: Sendable, Hashable {
 
 	public let storyID: String
 	/// Every member of the story when the summary was made.
 	public let articleKeys: Set<ArticleKey>
+	/// Who wrote the summary: "anthropic", or "apple-on-device" for the
+	/// model on the device.
+	public let providerIdentifier: String
 	/// The model ID, such as "claude-opus-5-5".
 	public let modelIdentifier: String
 	public let summary: String
 	public let dateCreated: Date
 
-	public init(storyID: String, articleKeys: Set<ArticleKey>, modelIdentifier: String, summary: String, dateCreated: Date) {
+	/// The provider of summaries stored before providers were recorded.
+	/// Until then every summary was written by Claude.
+	public static let earliestProviderIdentifier = "anthropic"
+
+	public init(storyID: String, articleKeys: Set<ArticleKey>, providerIdentifier: String, modelIdentifier: String, summary: String, dateCreated: Date) {
 		self.storyID = storyID
 		self.articleKeys = articleKeys
+		self.providerIdentifier = providerIdentifier
 		self.modelIdentifier = modelIdentifier
 		self.summary = summary
 		self.dateCreated = dateCreated
@@ -35,10 +43,11 @@ struct SummariesTable: DatabaseTable {
 
 	let name = DatabaseTableName.summaries
 
-	/// The `articleKeys` column was added after the table first shipped, empty.
+	/// The `articleKeys` and `providerIdentifier` columns were added after
+	/// the table first shipped, empty.
 	func addMissingColumns(in database: FMDatabase) {
-		if !database.columnExists(DatabaseKey.articleKeys, inTableWithName: name) {
-			database.executeStatements("ALTER TABLE \(name) ADD COLUMN \(DatabaseKey.articleKeys) TEXT;")
+		for columnName in [DatabaseKey.articleKeys, DatabaseKey.providerIdentifier] where !database.columnExists(columnName, inTableWithName: name) {
+			database.executeStatements("ALTER TABLE \(name) ADD COLUMN \(columnName) TEXT;")
 		}
 	}
 
@@ -67,6 +76,7 @@ struct SummariesTable: DatabaseTable {
 			DatabaseKey.storyID: record.storyID,
 			DatabaseKey.articleKeysHash: Self.hash(of: sortedKeys),
 			DatabaseKey.articleKeys: Self.encoded(sortedKeys),
+			DatabaseKey.providerIdentifier: record.providerIdentifier,
 			DatabaseKey.modelIdentifier: record.modelIdentifier,
 			DatabaseKey.summary: record.summary,
 			DatabaseKey.dateCreated: record.dateCreated.timeIntervalSinceReferenceDate
@@ -91,8 +101,10 @@ private extension SummariesTable {
 		// A row without readable keys reads as a summary of no articles, which
 		// the app treats as out of date.
 		let articleKeys = row.swiftString(forColumn: DatabaseKey.articleKeys).flatMap(Self.decoded) ?? []
+		// A row from before providers were recorded has none.
+		let providerIdentifier = row.swiftString(forColumn: DatabaseKey.providerIdentifier) ?? StorySummaryRecord.earliestProviderIdentifier
 		let dateCreated = Date(timeIntervalSinceReferenceDate: row.double(forColumn: DatabaseKey.dateCreated))
-		return StorySummaryRecord(storyID: storyID, articleKeys: Set(articleKeys), modelIdentifier: modelIdentifier, summary: summary, dateCreated: dateCreated)
+		return StorySummaryRecord(storyID: storyID, articleKeys: Set(articleKeys), providerIdentifier: providerIdentifier, modelIdentifier: modelIdentifier, summary: summary, dateCreated: dateCreated)
 	}
 
 	static func encoded(_ articleKeys: [ArticleKey]) -> String {

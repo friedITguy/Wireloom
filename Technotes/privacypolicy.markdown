@@ -31,12 +31,13 @@ Wireloom connects to other servers only to do what you asked:
 
 ## AI summaries
 
-Wireloom can summarise stories using Anthropic's Claude. This is off by default and needs your own Anthropic API key.
+Wireloom can write a short summary of a story. In the Stories settings you choose how: **Local**, **Claude** or **Disabled**. Until you choose, Wireloom uses Local on a device whose on-device model is ready to use, and Claude on any other device. That preselected choice sends nothing by itself: a summary is only ever made when you choose Summarize in an article's Coverage section, and Claude also needs your own API key, which Wireloom does not have until you enter it.
 
-- While it is off, nothing is sent to Anthropic.
-- While it is on, nothing is sent until you choose Summarize in an article's Coverage section. The app then sends that story's headlines and article excerpts, with their source names and your lean labels for them, to Anthropic's API, using your API key. Up to 12 sources are sent for one story.
-- Your key is stored in the system keychain on your device. Summaries are kept on your device, so a story is not sent again unless you ask for a new summary.
-- What you send is covered by your agreement with Anthropic and by Anthropic's privacy policy. Usage is billed to your API account.
+- **Local.** The summary is written on your device by Apple's on-device model (part of Apple Intelligence, on devices and system versions that have it). Wireloom makes no network request for it: the story's headlines, excerpts, source names and lean labels are given to the model on the device and are not sent anywhere. If the on-device model cannot be used, Wireloom tells you why and makes no summary. It never uses Claude instead.
+- **Claude.** Nothing is sent until you have entered your own Anthropic API key and you choose Summarize. The app then sends that story's headlines and article excerpts, with their source names and your lean labels for them, to Anthropic's API, using your API key. Up to 12 sources are sent for one story. What you send is covered by your agreement with Anthropic and by Anthropic's privacy policy. Usage is billed to your API account.
+- **Disabled.** No summaries are made and nothing is sent.
+
+Your API key is stored in the system keychain on your device. Summaries are kept on your device, each with a note of whether it was written on the device or by Claude, so a story is not summarised again unless you ask for a new summary.
 
 ## Exporting and deleting your data
 

@@ -2,11 +2,14 @@
 //  StorySummaryController.swift
 //  Wireloom
 //
-//  Optional AI summaries of stories, made with the user's own Anthropic API
-//  key. Summaries are cached in the stories database, one per story, and a
-//  request is sent only when the user chooses Summarize (or Summarize Again,
-//  or Try Again) in an article's Coverage section, with summaries on and a
-//  key stored. See `requestSummary(for:)`, the one place a request starts.
+//  Optional AI summaries of stories, written on this device by Apple's
+//  on-device model (Local) or by Claude with the user's own Anthropic API
+//  key, as the user chose in the Stories settings. Summaries are cached in
+//  the stories database, one per story, and a summary is made only when
+//  the user chooses Summarize (or Summarize Again, or Try Again) in an
+//  article's Coverage section. See `requestSummary(for:)`, the one place a
+//  request starts: it sends to Anthropic only when the choice is Claude and
+//  a key is stored, and it never turns a Local request into a Claude one.
 //
 
 import Foundation
@@ -19,6 +22,15 @@ import StorySummarizer
 
 /// What the Coverage section shows about a story's summary.
 struct StorySummaryBlock: Hashable, Sendable {
+
+	/// Who wrote a summary, for the line under it.
+	enum Writer: Hashable, Sendable {
+		/// Apple's on-device model, on this device.
+		case onDevice
+		/// Claude. The name is the model's product name, or its stored ID
+		/// when this version does not know the model.
+		case claude(modelName: String)
+	}
 
 	enum Status: Hashable, Sendable {
 		/// No summary yet; the section offers Summarize.
@@ -35,8 +47,8 @@ struct StorySummaryBlock: Hashable, Sendable {
 	let status: Status
 	/// The summary's paragraphs. Empty when there is no summary to show.
 	let paragraphs: [String]
-	/// The name of the model that wrote the summary.
-	let modelName: String?
+	/// Who wrote the summary. Nil when there is no summary to show.
+	let writer: Writer?
 	/// True when a source has joined the story, or most of its articles have
 	/// left, since the summary was written.
 	let isOutOfDate: Bool
@@ -51,29 +63,53 @@ struct StorySummaryBlock: Hashable, Sendable {
 		case summarized(StorySummaryRecord)
 	}
 
+	/// What a request needs from its provider.
+	fileprivate enum Job {
+		case onDevice
+		case claude(model: SummaryModel, apiKey: String)
+
+		var provider: SummaryProvider {
+			switch self {
+			case .onDevice:
+				.onDevice
+			case .claude:
+				.claude
+			}
+		}
+	}
+
 	private struct PendingRequest {
 		let id: UUID
+		let provider: SummaryProvider
 		let task: Task<Void, Never>
+	}
+
+	private struct Failure {
+		let error: StorySummaryError
+		/// The provider that was asked, which decides the message's wording.
+		let provider: SummaryProvider
 	}
 
 	/// What the database holds, by story ID, once read.
 	private var storedSummaries = [String: StoredSummary]()
 	private var storyIDsBeingRead = Set<String>()
 	private var pendingRequests = [String: PendingRequest]()
-	private var failures = [String: StorySummaryError]()
+	private var failures = [String: Failure]()
 	private var isChangeNotificationPending = false
-	/// Made on first use, so nothing network-related exists until a request is sent.
-	private lazy var summarizer = StorySummarizer()
+	/// Made on first use, so nothing network-related exists until a request is sent to Anthropic.
+	private lazy var claudeSummarizer = StorySummarizer()
+	/// Uses only the model on this device. It has no network client.
+	private lazy var onDeviceSummarizer = StorySummarizer.onDevice()
 
 	private static let logger = Logger(subsystem: Logger.nnwSubsystem, category: "StorySummaryController")
 
 	// MARK: - Coverage section
 
 	/// The summary block for a story's Coverage section. Nil when summaries
-	/// are off, and while the story's stored summary is still being read.
+	/// are disabled, and while the story's stored summary is still being read.
 	/// Reads only the local database; never sends a request.
 	func block(for story: Story) -> StorySummaryBlock? {
-		guard StorySummarySettings.isEnabled else {
+		guard StorySummarySettings.choice != .disabled else {
 			return nil
 		}
 		let storyID = story.id
@@ -83,11 +119,11 @@ struct StorySummaryBlock: Hashable, Sendable {
 		}
 
 		var paragraphs = [String]()
-		var modelName: String?
+		var writer: StorySummaryBlock.Writer?
 		var isOutOfDate = false
 		if case .summarized(let record) = storedSummary {
 			paragraphs = Self.paragraphs(of: record.summary)
-			modelName = SummaryModel(rawValue: record.modelIdentifier)?.displayName ?? record.modelIdentifier
+			writer = Self.writer(of: record)
 			isOutOfDate = SummaryFreshness.storyHasChangedMaterially(story, since: record.articleKeys)
 		}
 
@@ -95,13 +131,13 @@ struct StorySummaryBlock: Hashable, Sendable {
 		if pendingRequests[storyID] != nil {
 			status = .summarizing
 		} else if let failure = failures[storyID] {
-			status = .failed(message: Self.message(for: failure))
+			status = .failed(message: Self.message(for: failure.error, provider: failure.provider))
 		} else if paragraphs.isEmpty {
 			status = .notSummarized
 		} else {
 			status = .summarized
 		}
-		return StorySummaryBlock(storyID: storyID, status: status, paragraphs: paragraphs, modelName: modelName, isOutOfDate: isOutOfDate)
+		return StorySummaryBlock(storyID: storyID, status: status, paragraphs: paragraphs, writer: writer, isOutOfDate: isOutOfDate)
 	}
 
 	/// Summarize, Summarize Again and Try Again: the user asked for a summary.
@@ -115,11 +151,17 @@ struct StorySummaryBlock: Hashable, Sendable {
 
 	// MARK: - Settings
 
-	/// Call when summaries are turned on or off, the model changes, or the
-	/// API key is stored or removed.
+	/// Call when the choice of Local, Claude or Disabled changes, the model
+	/// changes, or the API key is stored or removed. Requests under way for
+	/// a provider that is no longer the user's choice are cancelled, and so
+	/// are requests to Anthropic once the key is gone.
 	func settingsDidChange() {
-		if !StorySummarySettings.isEnabled || !StorySummaryAPIKey.exists {
-			cancelAllRequests()
+		let chosenProvider = StorySummarySettings.choice.provider
+		for (storyID, pendingRequest) in pendingRequests {
+			if pendingRequest.provider != chosenProvider || (pendingRequest.provider == .claude && !StorySummaryAPIKey.exists) {
+				pendingRequest.task.cancel()
+				pendingRequests[storyID] = nil
+			}
 		}
 		failures.removeAll()
 		postSummaryDidChange()
@@ -130,51 +172,77 @@ struct StorySummaryBlock: Hashable, Sendable {
 
 private extension StorySummaryController {
 
-	/// The only place a request to Anthropic starts. It sends nothing unless
-	/// summaries are on and an API key is stored, and it is reached only
-	/// from `summarizeStory(withID:)`, that is, from a link the user clicked.
+	/// The only place a summary request starts, reached only from
+	/// `summarizeStory(withID:)`, that is, from a link the user clicked.
+	///
+	/// Something is sent to Anthropic only in the `.claude` case below: the
+	/// user's choice is Claude right now and a key is stored. With Local,
+	/// the summary is made on the device or, when the on-device model
+	/// cannot be used, not at all: the block says why, and nothing falls
+	/// back to Claude.
 	func requestSummary(for story: Story) {
-		guard StorySummarySettings.isEnabled else {
+		let job: Job
+		switch StorySummarySettings.choice {
+		case .disabled:
 			return
-		}
-		guard let apiKey = StorySummaryAPIKey.current else {
-			failures[story.id] = .noAPIKey
-			postSummaryDidChange()
-			return
+		case .local:
+			if let reason = StorySummarySettings.onDeviceAvailability.unavailableReason {
+				failures[story.id] = Failure(error: .onDeviceModelUnavailable(reason), provider: .onDevice)
+				postSummaryDidChange()
+				return
+			}
+			job = .onDevice
+		case .claude:
+			guard let apiKey = StorySummaryAPIKey.current else {
+				failures[story.id] = Failure(error: .noAPIKey, provider: .claude)
+				postSummaryDidChange()
+				return
+			}
+			job = .claude(model: StorySummarySettings.model, apiKey: apiKey)
 		}
 		guard pendingRequests[story.id] == nil else {
 			return
 		}
 
 		let storyID = story.id
-		let articles = summaryArticles(for: story)
+		let articles = summaryArticles(for: story, provider: job.provider)
 		let articleKeys = Set(story.members.map(\.id))
-		let model = StorySummarySettings.model
 		let requestID = UUID()
 		let task = Task {
-			await self.performRequest(requestID: requestID, storyID: storyID, articles: articles, articleKeys: articleKeys, model: model, apiKey: apiKey)
+			await self.performRequest(requestID: requestID, storyID: storyID, articles: articles, articleKeys: articleKeys, job: job)
 		}
-		pendingRequests[storyID] = PendingRequest(id: requestID, task: task)
+		pendingRequests[storyID] = PendingRequest(id: requestID, provider: job.provider, task: task)
 		failures[storyID] = nil
 		postSummaryDidChange()
 	}
 
-	func performRequest(requestID: UUID, storyID: String, articles: [SummaryArticle], articleKeys: Set<ArticleKey>, model: SummaryModel, apiKey: String) async {
-		let summarizer = self.summarizer
+	func performRequest(requestID: UUID, storyID: String, articles: [SummaryArticle], articleKeys: Set<ArticleKey>, job: Job) async {
+		let provider = job.provider
 		var record: StorySummaryRecord?
-		var failure: StorySummaryError?
+		var failure: Failure?
 		do {
-			let summary = try await summarizer.summarize(articles, model: model, apiKey: apiKey)
-			record = StorySummaryRecord(storyID: storyID, articleKeys: articleKeys, modelIdentifier: model.rawValue, summary: summary, dateCreated: Date())
+			let summary: String
+			let modelIdentifier: String
+			switch job {
+			case .onDevice:
+				// On this device. No network client is involved.
+				summary = try await onDeviceSummarizer.summarizeOnDevice(articles)
+				modelIdentifier = OnDeviceSummaryModel.modelIdentifier
+			case .claude(let model, let apiKey):
+				// The one call that sends anything to Anthropic.
+				summary = try await claudeSummarizer.summarize(articles, model: model, apiKey: apiKey)
+				modelIdentifier = model.rawValue
+			}
+			record = StorySummaryRecord(storyID: storyID, articleKeys: articleKeys, providerIdentifier: provider.rawValue, modelIdentifier: modelIdentifier, summary: summary, dateCreated: Date())
 		} catch is CancellationError {
-			// Summaries were turned off, or the key removed, while this was under way.
+			// The choice changed, or the key was removed, while this was under way.
 		} catch let error as StorySummaryError {
 			// The error's case only: never the key or a request or response body.
 			Self.logger.info("StorySummaryController: a summary request failed: \(String(describing: error), privacy: .public)")
-			failure = error
+			failure = Failure(error: error, provider: provider)
 		} catch {
 			Self.logger.info("StorySummaryController: a summary request failed with an unexpected error")
-			failure = .network
+			failure = Failure(error: provider == .onDevice ? .onDeviceFailure : .network, provider: provider)
 		}
 
 		// A request that was cancelled, or replaced by a newer one, changes nothing.
@@ -183,20 +251,13 @@ private extension StorySummaryController {
 		}
 		pendingRequests[storyID] = nil
 		failures[storyID] = failure
-		if let record, StorySummarySettings.isEnabled {
+		if let record, StorySummarySettings.choice.provider == provider {
 			storedSummaries[storyID] = .summarized(record)
 			if let database = StoryCoordinator.shared.storiesDatabase {
 				await database.saveSummary(record)
 			}
 		}
 		postSummaryDidChange()
-	}
-
-	func cancelAllRequests() {
-		for pendingRequest in pendingRequests.values {
-			pendingRequest.task.cancel()
-		}
-		pendingRequests.removeAll()
 	}
 
 	func readStoredSummary(forStoryID storyID: String) {
@@ -223,8 +284,10 @@ private extension StorySummaryController {
 		postSummaryDidChange()
 	}
 
-	/// One article per source, with the source's name and lean label.
-	func summaryArticles(for story: Story) -> [SummaryArticle] {
+	/// One article per source, with the source's name and lean label, at
+	/// most as many as the provider's limits allow, keeping every side.
+	func summaryArticles(for story: Story, provider: SummaryProvider) -> [SummaryArticle] {
+		let limits: SummaryLimits = provider == .onDevice ? .onDevice : .claude
 		let coordinator = StoryCoordinator.shared
 		var sourceNames = [String: String]()
 		var leanLabels = [String: LeanLabel]()
@@ -234,7 +297,7 @@ private extension StorySummaryController {
 				leanLabels[member.feedID] = leanLabel
 			}
 		}
-		return SummaryArticle.articles(for: story, sourceNames: sourceNames, leanLabels: leanLabels)
+		return SummaryArticle.articles(for: story, sourceNames: sourceNames, leanLabels: leanLabels, limit: limits.maximumSources)
 	}
 
 	/// Coalesces bursts of changes into one notification.
@@ -268,7 +331,46 @@ private extension StorySummaryController {
 			.filter { !$0.isEmpty }
 	}
 
-	static func message(for error: StorySummaryError) -> String {
+	/// Who wrote a stored summary, from its provider and model identifiers.
+	static func writer(of record: StorySummaryRecord) -> StorySummaryBlock.Writer {
+		if SummaryProvider(rawValue: record.providerIdentifier) == .onDevice {
+			return .onDevice
+		}
+		return .claude(modelName: SummaryModel(rawValue: record.modelIdentifier)?.displayName ?? record.modelIdentifier)
+	}
+
+	/// The message for a failed request. `provider` is the one that was
+	/// asked, so that a message never names a service that was not used.
+	static func message(for error: StorySummaryError, provider: SummaryProvider) -> String {
+		switch provider {
+		case .onDevice:
+			onDeviceMessage(for: error)
+		case .claude:
+			claudeMessage(for: error)
+		}
+	}
+
+	static func onDeviceMessage(for error: StorySummaryError) -> String {
+		switch error {
+		case .onDeviceModelUnavailable(let reason):
+			let format = NSLocalizedString("Wireloom could not summarize on this device. %@", comment: "Story summary error with Local chosen: the on-device model cannot be used; %@ is the reason, a full sentence")
+			return String.localizedStringWithFormat(format, StorySummaryStrings.text(for: reason))
+		case .contextWindowExceeded:
+			return NSLocalizedString("This story is too long for the on-device model to summarize.", comment: "Story summary error: the story does not fit the on-device model")
+		case .unsupportedLanguage:
+			return NSLocalizedString("The on-device model does not support this story’s language.", comment: "Story summary error: the on-device model does not support the language")
+		case .refused:
+			return NSLocalizedString("The on-device model declined to summarize this story.", comment: "Story summary error: the on-device model declined")
+		case .rateLimited, .overloaded:
+			return NSLocalizedString("The on-device model is busy. Try again in a minute.", comment: "Story summary error: the on-device model is busy")
+		case .truncated, .emptyResponse:
+			return NSLocalizedString("The on-device model did not return a complete summary.", comment: "Story summary error: the on-device model’s reply was empty or cut off")
+		case .onDeviceFailure, .nothingToSummarize, .invalidRequest, .invalidResponse, .requestRejected, .noAPIKey, .invalidAPIKey, .billing, .permissionDenied, .modelUnavailable, .serverError, .network:
+			return NSLocalizedString("The on-device model could not summarize this story.", comment: "Story summary error: another failure of the on-device model")
+		}
+	}
+
+	static func claudeMessage(for error: StorySummaryError) -> String {
 		switch error {
 		case .noAPIKey:
 			NSLocalizedString("Add your Anthropic API key in the Stories settings to summarize stories.", comment: "Story summary error: no API key is stored")
@@ -290,7 +392,7 @@ private extension StorySummaryController {
 			NSLocalizedString("Claude declined to summarize this story.", comment: "Story summary error: the model declined")
 		case .truncated, .emptyResponse:
 			NSLocalizedString("Claude did not return a complete summary.", comment: "Story summary error: the reply was empty or cut off")
-		case .nothingToSummarize, .invalidRequest, .invalidResponse, .requestRejected:
+		case .nothingToSummarize, .invalidRequest, .invalidResponse, .requestRejected, .onDeviceModelUnavailable, .contextWindowExceeded, .unsupportedLanguage, .onDeviceFailure:
 			NSLocalizedString("Anthropic could not summarize this story.", comment: "Story summary error: the request was rejected or the response could not be read")
 		}
 	}

@@ -37,7 +37,7 @@ import StoryKit
 		let columns: [Column]
 		/// Sources with no lean label.
 		let unlabelledEntries: [Entry]
-		/// The story's AI summary, or Summarize. Nil when summaries are off.
+		/// The story's AI summary, or Summarize. Nil when summaries are disabled.
 		let summaryBlock: StorySummaryBlock?
 	}
 
