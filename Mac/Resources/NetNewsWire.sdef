@@ -6,7 +6,7 @@
 <dictionary title="Wireloom Terminology" xmlns:xi="http://www.w3.org/2003/XInclude">
 
     <suite name="Standard Suite" code="core" description="Subset of the Standard Suite.">
-        <access-group identifier="io.avlsys.Wireloom" access="rw"/>
+        <access-group identifier="io.lionsharetech.Wireloom" access="rw"/>
         <command name="delete" code="coredelo" description="Delete an object.">
             <cocoa class="NetNewsWire.NetNewsWireDeleteCommand"/>
             <direct-parameter type="specifier" description="The object(s) to delete."/>
@@ -53,7 +53,7 @@
     </suite>
 
     <suite name="Wireloom Suite" code="Geod" description="The Wireloom Application Suite.">
-        <access-group identifier="io.avlsys.Wireloom" access="rw"/>
+        <access-group identifier="io.lionsharetech.Wireloom" access="rw"/>
         <class name="application" code="capp"
              description="Wireloom Application" inherits="application">
              
@@ -264,7 +264,7 @@
     </suite>
 
     <suite name="Internet Suite" code="GURL" description="Standard Internet Suite.">
-        <access-group identifier="io.avlsys.Wireloom" access="rw"/>
+        <access-group identifier="io.lionsharetech.Wireloom" access="rw"/>
 
         <command name="open location" code="GURLGURL" description="opens the given url.">
             <direct-parameter type="text"/>

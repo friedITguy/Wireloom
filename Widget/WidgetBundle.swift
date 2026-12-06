@@ -12,7 +12,7 @@ import SwiftUI
 // MARK: - Supported Widgets
 
 struct UnreadWidget: Widget {
-	let kind: String = "io.avlsys.Wireloom.UnreadWidget"
+	let kind: String = "io.lionsharetech.Wireloom.UnreadWidget"
 
 	var body: some WidgetConfiguration {
 
@@ -31,7 +31,7 @@ struct UnreadWidget: Widget {
 }
 
 struct TodayWidget: Widget {
-	let kind: String = "io.avlsys.Wireloom.TodayWidget"
+	let kind: String = "io.lionsharetech.Wireloom.TodayWidget"
 
 	var body: some WidgetConfiguration {
 
@@ -50,7 +50,7 @@ struct TodayWidget: Widget {
 }
 
 struct StarredWidget: Widget {
-	let kind: String = "io.avlsys.Wireloom.StarredWidget"
+	let kind: String = "io.lionsharetech.Wireloom.StarredWidget"
 
 	var body: some WidgetConfiguration {
 
@@ -69,7 +69,7 @@ struct StarredWidget: Widget {
 }
 
 struct LockScreenSummaryWidget: Widget {
-	let kind: String = "io.avlsys.Wireloom.LockScreenSummaryWidget"
+	let kind: String = "io.lionsharetech.Wireloom.LockScreenSummaryWidget"
 
 	var body: some WidgetConfiguration {
 

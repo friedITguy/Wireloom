@@ -13,7 +13,7 @@ Paste `verify-report.txt` back. Three leads' work meets the compiler here for th
 
 ## 2. Mac walkthrough
 
-Run the `NetNewsWire` scheme from Xcode (Product > Clean Build Folder first). The Debug bundle identifier is `io.avlsys.Wireloom-DEBUG`.
+Run the `NetNewsWire` scheme from Xcode (Product > Clean Build Folder first). The Debug bundle identifier is `io.lionsharetech.Wireloom-DEBUG`.
 
 1. **Introduction.** A "Welcome to Wireloom" sheet appears once on the main window. Try "Label Feeds…" and "Done". To see it again: Debug > Show Introduction.
 2. **Stories order.** Select Stories, sorted by date. Stories with the newest article come first.
@@ -32,7 +32,7 @@ Run the `NetNewsWire` scheme from Xcode (Product > Clean Build Folder first). Th
 
 ## 3. iOS walkthrough
 
-The iOS app has never been launched. Run the `NetNewsWire-iOS` scheme on the iPhone 17 simulator. The Debug bundle identifier is `io.avlsys.Wireloom.iOS-DEBUG`.
+The iOS app has never been launched. Run the `NetNewsWire-iOS` scheme on the iPhone 17 simulator. The Debug bundle identifier is `io.lionsharetech.Wireloom.iOS-DEBUG`.
 
 1. **It launches**, with the Wireloom icon, and the introduction sheet appears. Open "Feed Lean Labels", go back, tap Done.
 2. **Add feeds** (or import the OPML you exported from the Mac, which carries the lean labels) and refresh.

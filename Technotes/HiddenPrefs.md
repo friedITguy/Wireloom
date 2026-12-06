@@ -33,9 +33,9 @@ Set the string `StoryEmbedder` to `sentence` to group articles with Apple’s on
 
 On the Mac, quit Wireloom first, then for a Debug build:
 
-    defaults write io.avlsys.Wireloom-DEBUG StoryEmbedder sentence
+    defaults write io.lionsharetech.Wireloom-DEBUG StoryEmbedder sentence
 
-(Use your own `ORGANIZATION_IDENTIFIER` in place of `io.avlsys`; Release builds have no `-DEBUG`.) `defaults delete io.avlsys.Wireloom-DEBUG StoryEmbedder` goes back to TF-IDF.
+(Use your own `ORGANIZATION_IDENTIFIER` in place of `io.lionsharetech`; Release builds have no `-DEBUG`.) `defaults delete io.lionsharetech.Wireloom-DEBUG StoryEmbedder` goes back to TF-IDF.
 
 The setting is read when the story pipeline starts, at launch or when the clustering window changes. Stories already formed are kept; features for articles still in the window are recomputed with the new embedder.
 

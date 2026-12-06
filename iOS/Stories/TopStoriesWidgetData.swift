@@ -19,7 +19,7 @@ import StoryKit
 @MainActor enum TopStoriesWidgetData {
 
 	/// The Top Stories widget's kind. The widget target declares the same string.
-	static let widgetKind = "io.avlsys.Wireloom.TopStoriesWidget"
+	static let widgetKind = "io.lionsharetech.Wireloom.TopStoriesWidget"
 
 	/// A story counts as current when its newest article is no older than this.
 	static let recentInterval: TimeInterval = 24 * 60 * 60

@@ -393,7 +393,7 @@ private extension AppDelegate {
 	/// Register all background tasks.
 	nonisolated func registerBackgroundTasks() {
 		// Register background feed refresh.
-		BGTaskScheduler.shared.register(forTaskWithIdentifier: "io.avlsys.Wireloom.FeedRefresh", using: nil) { task in
+		BGTaskScheduler.shared.register(forTaskWithIdentifier: "io.lionsharetech.Wireloom.FeedRefresh", using: nil) { task in
 			self.performBackgroundFeedRefresh(with: task as! BGAppRefreshTask)
 		}
 	}
@@ -406,7 +406,7 @@ private extension AppDelegate {
 		backgroundTaskDispatchQueue.async {
 			do {
 				let earliestBeginInterval: TimeInterval = 60 * 60
-				let request = BGAppRefreshTaskRequest(identifier: "io.avlsys.Wireloom.FeedRefresh")
+				let request = BGAppRefreshTaskRequest(identifier: "io.lionsharetech.Wireloom.FeedRefresh")
 				request.earliestBeginDate = Date(timeIntervalSinceNow: earliestBeginInterval)
 				try BGTaskScheduler.shared.submit(request)
 			} catch {

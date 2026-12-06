@@ -111,19 +111,19 @@ import Account
 			var shouldRefreshSummary = false
 
 			if existingData.unreadArticles != newData.unreadArticles {
-				WidgetCenter.shared.reloadTimelines(ofKind: "io.avlsys.Wireloom.UnreadWidget")
+				WidgetCenter.shared.reloadTimelines(ofKind: "io.lionsharetech.Wireloom.UnreadWidget")
 				shouldRefreshSummary = true
 				Self.logger.debug("WidgetDataEncoder: Reloading Unread widget")
 			}
 
 			if existingData.todayArticles != newData.todayArticles || existingData.totalTodayUnreadCount != newData.totalTodayUnreadCount {
-				WidgetCenter.shared.reloadTimelines(ofKind: "io.avlsys.Wireloom.TodayWidget")
+				WidgetCenter.shared.reloadTimelines(ofKind: "io.lionsharetech.Wireloom.TodayWidget")
 				shouldRefreshSummary = true
 				Self.logger.debug("WidgetDataEncoder: Reloading Today widget")
 			}
 
 			if existingData.starredArticles != newData.starredArticles {
-				WidgetCenter.shared.reloadTimelines(ofKind: "io.avlsys.Wireloom.StarredWidget")
+				WidgetCenter.shared.reloadTimelines(ofKind: "io.lionsharetech.Wireloom.StarredWidget")
 				shouldRefreshSummary = true
 				Self.logger.debug("WidgetDataEncoder: Reloading Starred widget")
 			}
@@ -135,7 +135,7 @@ import Account
 			}
 
 			if shouldRefreshSummary {
-				WidgetCenter.shared.reloadTimelines(ofKind: "io.avlsys.Wireloom.LockScreenSummaryWidget")
+				WidgetCenter.shared.reloadTimelines(ofKind: "io.lionsharetech.Wireloom.LockScreenSummaryWidget")
 				Self.logger.debug("WidgetDataEncoder: Reloading Summary widget")
 			}
 		}
